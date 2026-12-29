@@ -55,7 +55,7 @@ h1 span{overflow-wrap:anywhere;max-height:100%;overflow:hidden}
 [hidden]{display:none!important}
 </style></head><body>
 <main id="main">
-<canvas id="globe" role="img" aria-label="Globo a punti: trascina per girarlo, tocca un paese"></canvas>
+<canvas id="globe" role="img" aria-label="Globo a punti: trascina per girarlo, tocca un paese, doppio tocco per vederlo intero"></canvas>
 <section id="panel">
 <div id="pills"></div>
 <div id="top"><img id="cov" alt="" hidden><div><h1><span id="head">Mappamondo musicale</span></h1><div id="sub">Carico il mondo</div></div></div>
@@ -255,23 +255,28 @@ const save=()=>store('pos',JSON.stringify({step,c:c().c,g:g(),y}));
 // ---- globo
 const cv=$('globe'),x=cv.getContext('2d'),tk=$('tk'),tx=tk.getContext('2d');
 let VB=0,W=0,H=0,SH=0,R=1,CX=0,CY=0,lon=c().x,lat=c().y,z=1,raf=0,asked=0;
+// vista da lontano: doppio tap, il globo si rimpicciolisce e si vede intero. w va da 0 (vicino) a 1 (lontano)
+let out=false,w=0,near0=[1,0,0],far0=[1,0,0];const frame=()=>{[R,CX,CY]=near0.map((v,i)=>v+(far0[i]-v)*w)};
 const inv=(px,py)=>{const a=(px-CX)/R/z,b=(CY-py)/R/z,r=a*a+b*b;if(r>.99)return null;const q=Math.sqrt(1-r),f=lat*RAD;return[lon+Math.atan2(a,q*Math.cos(f)-b*Math.sin(f))/RAD,Math.asin(q*Math.sin(f)+b*Math.cos(f))/RAD]};
 const at=q=>grid[Math.min(MH-1,Math.floor(90-q[1]))*MW+Math.floor(((q[0]+180)%360+360)%360)%MW];
 const draw=()=>{asked=0;if(!W)return;x.clearRect(0,0,W,H);x.save();x.beginPath();x.rect(0,0,W,VB);x.clip();x.fillStyle=INK;x.beginPath();x.arc(CX,CY,R,0,7);x.fill();
- const s=R*.035,id=P.indexOf(c())+2,b=[[],[],[]],n=Math.floor(R/s);
+ const s=Math.max(R*.035,5),id=P.indexOf(c())+2,b=[[],[],[]],n=Math.floor(R/s);
  for(let j=-n;j<=n;j++){const py=CY+j*s;if(py<-s||py>VB+s)continue;for(let i=-n;i<=n;i++){const px=CX+i*s;if(px<-s||px>W+s||i*i+j*j>(n-.6)**2)continue;const q=inv(px,py);if(!q)continue;const t=at(q);b[t?t===id?2:1:0].push(px,py)}}
  [['#3f3f3f',.1],[PAPER,.29],[OR,.36]].forEach(([f,r],m)=>{x.fillStyle=f;x.beginPath();for(let i=0;i<b[m].length;i+=2){x.moveTo(b[m][i]+s*r,b[m][i+1]);x.arc(b[m][i],b[m][i+1],s*r,0,7)}x.fill()});
  const f=lat*RAD,a=c().y*RAD,l=(c().x-lon)*RAD,X=R*z*Math.cos(a)*Math.sin(l),Y=R*z*(Math.cos(f)*Math.sin(a)-Math.sin(f)*Math.cos(a)*Math.cos(l));
  if(Math.sin(f)*Math.sin(a)+Math.cos(f)*Math.cos(a)*Math.cos(l)>0&&Math.hypot(X,Y)<R*.96){x.fillStyle=OR;x.strokeStyle=INK;x.lineWidth=s*.35;x.beginPath();x.arc(CX+X,CY-Y,s*1.1,0,7);x.stroke();x.fill()}x.restore()};
 const paint=()=>{if(!asked)asked=requestAnimationFrame(draw)};
-const fly=()=>{cancelAnimationFrame(raf);const to=[1,1,2.1][step];if(calm){lon=c().x;lat=c().y;z=to;return paint()}
- const go=()=>{const dx=((c().x-lon)%360+540)%360-180,dy=c().y-lat,dz=to-z;if(Math.abs(dx)+Math.abs(dy)+Math.abs(dz)*20<.15){lon=c().x;lat=c().y;z=to;return draw()}lon+=dx*.13;lat+=dy*.13;z+=dz*.09;draw();raf=requestAnimationFrame(go)};raf=requestAnimationFrame(go)};
+const fly=()=>{cancelAnimationFrame(raf);const to=out?1:[1,1,2.1][step],wt=out?1:0;if(calm){lon=c().x;lat=c().y;z=to;w=wt;frame();return paint()}
+ const go=()=>{const dx=((c().x-lon)%360+540)%360-180,dy=c().y-lat,dz=to-z,dw=wt-w;if(Math.abs(dx)+Math.abs(dy)+(Math.abs(dz)+Math.abs(dw))*20<.15){lon=c().x;lat=c().y;z=to;w=wt;frame();return draw()}w+=dw*.13;frame();lon+=dx*.13;lat+=dy*.13;z+=dz*.09;draw();raf=requestAnimationFrame(go)};raf=requestAnimationFrame(go)};
 const near=(o,a)=>{let b=0,m=-2;C.forEach((p,i)=>{const v=Math.sin(p.y*RAD)*Math.sin(a*RAD)+Math.cos(p.y*RAD)*Math.cos(a*RAD)*Math.cos((p.x-o)*RAD);if(v>m){m=v;b=i}});return b};
 let drag=null;
 cv.onpointerdown=e=>{const b=cv.getBoundingClientRect(),px=e.clientX-b.left,py=e.clientY-b.top;if(py>VB||Math.hypot(px-CX,py-CY)>R)return;cancelAnimationFrame(raf);drag={x:px,y:py,lon,lat,m:0,b};cv.setPointerCapture(e.pointerId)};
-cv.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.b.left-drag.x,dy=e.clientY-drag.b.top-drag.y,q=57/R/z;drag.m=Math.max(drag.m,Math.hypot(dx,dy));lon=drag.lon-dx*q;lat=Math.max(-60,Math.min(75,drag.lat+dy*q));if(step===0&&drag.m>6){const n=near(lon,lat);if(n!==ci){ci=n;gi=0;render()}}paint()};
+cv.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.b.left-drag.x,dy=e.clientY-drag.b.top-drag.y,q=57/R/z*(1+.6*w);drag.m=Math.max(drag.m,Math.hypot(dx,dy));lon=drag.lon-dx*q;lat=Math.max(-60,Math.min(75,drag.lat+dy*q));if(step===0&&drag.m>6){const n=near(lon,lat);if(n!==ci){ci=n;gi=0;render()}}paint()};
 cv.onpointercancel=()=>{drag=null;fly()};
-cv.onpointerup=e=>{if(!drag)return;const d=drag;drag=null;if(d.m<=6){const q=inv(d.x,d.y);if(q){const t=C.indexOf(P[at(q)-2]),n=t>=0?t:near(q[0],q[1]);if(step){stop();step=0}ci=n;gi=0;render()}}fly()};
+let tapT=0,tapP=null;
+cv.onpointerup=e=>{if(!drag)return;const d=drag;drag=null;if(d.m>6){if(step&&out)return;return fly()}
+ if(tapT&&Math.hypot(d.x-tapP[0],d.y-tapP[1])<40){clearTimeout(tapT);tapT=0;out=!out;return fly()}
+ clearTimeout(tapT);tapP=[d.x,d.y];const q=inv(d.x,d.y);tapT=setTimeout(()=>{tapT=0;if(drag)return;if(q){const t=C.indexOf(P[at(q)-2]),n=t>=0?t:near(q[0],q[1]);if(step){run++;busy=false;step=0}ci=n;gi=0;out=false;render();save()}fly()},280)};
 
 // ---- scala: paesi, generi, anni
 const count=()=>step===0?C.length:yMaxAll-1950+1,yMaxAll=Math.max(NOW,2026);
@@ -302,7 +307,7 @@ D.onkeydown=e=>{const m={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1,PageUp
 const pick=()=>{let m=1e9;k=-1;stz.forEach((s,i)=>{const d=Math.abs(s.y-y);if(d<m&&dec(s.y)===dec(y)){m=d;k=i}})};
 const norm=s=>String(s).normalize('NFD').replace(/[^\p{L}\p{N}]/gu,'').toLowerCase();
 const merge=(a,b)=>{const o=[],seen=new Set;for(const s of[...a,...b]){const id=norm(s.t)+norm(s.a).slice(0,5);if(!seen.has(id)){seen.add(id);o.push(s)}}return o.sort((p,q)=>p.y-q.y)};
-const start=i=>{unlock();run++;busy=false;gi=i;step=2;touched=false;stz=[];k=-1;fly();render();enter();save()};
+const start=i=>{unlock();run++;busy=false;gi=i;out=false;step=2;touched=false;stz=[];k=-1;fly();render();enter();save()};
 // popup: scelta del genere e di dove suonare
 const pop=$('pop'),popup=(title,items,few,why)=>{$('poph').textContent=title;$('popw').textContent=why||'';pop.classList.toggle('few',!!few);$('opts').replaceChildren(...items.map(([t,sm,cu,f])=>{const e=el('button',{type:'button',className:cu?'cur':'',onclick:()=>{pop.close();f()}},el('b',{textContent:t}),el('small',{textContent:sm}));if(cu)e.setAttribute('aria-current','true');return e}));if(!pop.open)pop.showModal();const f=$('opts').querySelector('.cur')||$('opts').firstChild;f.focus({preventScroll:true});$('opts').scrollTop=0;if(f.className)f.scrollIntoView({block:'nearest'})};
 $('popx').onclick=()=>pop.close();pop.onclick=e=>{if(e.target===pop)pop.close()};
@@ -2714,7 +2719,7 @@ const ready=(async()=>{const s=new URLSearchParams(location.search);if(s.has('co
 const size=()=>{const m=document.querySelector('main'),r=Math.min(3,devicePixelRatio||1);W=m.clientWidth;H=m.clientHeight;if(!W)return;const wide=W>=720&&W/H>1.05,p=$('panel').style;SH=wide?Math.max(140,Math.min(230,H*.251)):Math.max(128,Math.min(206,H*.175));const S=H-SH;VB=S;
  if(wide){u=Math.min(1.35,S/614,(W*.42)/440);R=S*.651;const pw=Math.min(W*.44,440*u*1.12),left=Math.min(W*.375+R*.55,W-pw-40*u);CX=Math.min(left-50*u-R,S*.42);CY=S*.375;const l=Math.max(left,CX+R+50*u);p.left=l+'px';p.width=Math.min(W-l-40*u,560*u)+'px';p.top=32*u+'px';p.bottom=SH+12*u+'px'}
  else{u=Math.min(1.1,W/470,S/690);const w=Math.min(W-32,520*u);p.left=(W-w)/2+'px';p.width=w+'px';p.bottom=SH+8+'px';VB=Math.max(90,S-470*u);R=Math.max(W*.56,VB*.5);CX=W/2;CY=VB*.5;p.top=VB+16*u+'px'}
- p.fontSize=16*u+'px';pop.style.fontSize=Math.max(13,16*u)+'px';for(const v of['left','top','width','bottom','fontSize'])$('setup').style[v]=p[v];D.style.height=SH+'px';
+near0=[R,CX,CY];{const l=wide?parseFloat(p.left):W,q=Math.min(VB*.46,l*.46);far0=[q,l/2,VB/2]}frame(); p.fontSize=16*u+'px';pop.style.fontSize=Math.max(13,16*u)+'px';for(const v of['left','top','width','bottom','fontSize'])$('setup').style[v]=p[v];D.style.height=SH+'px';
  for(const[e,t,h]of[[cv,x,H],[tk,tx,SH]]){e.width=W*r;e.height=h*r;t.setTransform(r,0,0,r,0,0)}
  draw();if(tk1!==undefined)render()};
 
