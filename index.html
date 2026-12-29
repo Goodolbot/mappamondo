@@ -298,7 +298,6 @@ D.onpointerup=D.onpointercancel=()=>{if(!hold)return;hold=false;save();if(step==
 D.onkeydown=e=>{const m={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1,PageUp:10,PageDown:-10}[e.key];if(m){e.preventDefault();const a=y;tune(val()+m);if(step===2&&y!==a){clearTimeout(kt);kt=setTimeout(land,600)}}else if(e.key==='Enter'||e.key===' '){e.preventDefault();const b=$('go');b&&b.click()}};
 
 // ---- brani
-const EN=new Intl.DisplayNames(['en'],{type:'region'});
 const pick=()=>{let m=1e9;k=-1;stz.forEach((s,i)=>{const d=Math.abs(s.y-y);if(d<m&&dec(s.y)===dec(y)){m=d;k=i}})};
 const norm=s=>String(s).normalize('NFD').replace(/[^\p{L}\p{N}]/gu,'').toLowerCase();
 const merge=(a,b)=>{const o=[],seen=new Set;for(const s of[...a,...b]){const id=norm(s.t)+norm(s.a).slice(0,5);if(!seen.has(id)){seen.add(id);o.push(s)}}return o.sort((p,q)=>p.y-q.y)};
@@ -320,14 +319,14 @@ const render=()=>{const s=stz[k],H1=$('head');
  const pl=[];if(step)pl.push(el('button',{type:'button',textContent:c().n,ariaLabel:'Cambia paese: '+c().n,onclick:()=>back(0)}),el('button',{type:'button',textContent:g(),ariaLabel:'Cambia genere: '+g(),onclick:choose}));else pl.push(el('button',{type:'button',textContent:'Sorprendimi',onclick:luck}));$('pills').replaceChildren(...pl);
  let h,sub,b;const n=G().length;
  if(step===0){h=n===1?'1 genere':n+' generi';sub='Gira il mondo o la scala'}
- else{h=s?s.t:np.pl&&np.t?np.t:busy?'Cerco i brani':g()+' '+dn(y);sub=s?`${s.a}, ${s.y}`:np.pl&&np.t?np.a:busy?'Un attimo':'Playlist '+dn(y)}
+ else{h=s?s.t:np.pl&&np.t?np.t:busy?'Cerco i brani':g()+' '+dn(y);sub=s?`${s.a}, ${s.y}`:np.pl&&np.t?np.a:busy?'Un attimo':c().n}
  H1.textContent=h;H1.style.fontSize=fit(h,2)+'em';$('sub').textContent=sub;
  img($('cov'),step===2?s?s.im:np.pl?np.im:'':'');
  const bar=step<2&&!!np.t;$('np').hidden=!bar;if(bar){img($('npi'),np.im);$('npl').textContent=np.on?'Suona ora':'In pausa';$('npt').textContent=np.t;$('npa').textContent=np.a;$('npb').replaceChildren(dots(np.on?PA:PL,PAPER));$('npb').setAttribute('aria-label',np.on?'Pausa':'Riprendi')}
  if(step<2)b=el('button',{type:'button',id:'go',onclick:choose},el('span',{textContent:'Generi'}));
  else b=el('button',{type:'button',id:'go',onclick:()=>{unlock();np.on?pause():resume()}},el('span',{textContent:np.on?'Pausa':'Suona'}));
  const had=document.activeElement?.id==='go';$('slot').replaceChildren(b);if(had)b.focus();
- $('foot').hidden=!step;if(step)$('foot').replaceChildren(el('button',{type:'button',textContent:'Playlist '+dn(y),onclick:()=>{unlock();playList()}}),el('button',{type:'button',textContent:(np.on?'Suona ora su: ':'Suona su: ')+devName(),onclick:pickDev}));
+ $('foot').hidden=!step;if(step)$('foot').replaceChildren(el('button',{type:'button',textContent:'Mescola tutto il genere',onclick:()=>{unlock();mix()}}),el('button',{type:'button',textContent:(np.on?'Suona ora su: ':'Suona su: ')+devName(),onclick:pickDev}));
  $('msg').textContent=step<2?'':note||(busy&&s?'Cerco altri brani':'');
  dial();paint()};
 $('popx').append(dots(['#...#','.#.#.','..#..','.#.#.','#...#'],PAPER));
@@ -455,13 +454,20 @@ const fail=e=>{note=SAY[e?.code]||'Rete assente';render()};
 // brani
 const pic=t=>{const l=t?.album?.images||[];return(l.find(i=>i.width<=320)||l[0])?.url||''},who=t=>(t?.artists||[]).map(z=>z.name).slice(0,2).join(', ');
 const tidy=s=>s.replace(/\s*[-–(\[]\s*[^-–(\[]*\b(remaster(ed)?|mono|stereo|single version|album version)\b.*$/i,'')||s,BAD=/\b(live|karaoke|tribute|best of|greatest hits|anthology|collection|essential|en vivo|ao vivo|remix)\b/i;
-const decs={};let plc={};
-const loadDec=async()=>{const co=c().c,ge=g(),d=dec(y),key=co+'|'+ge,id=key+'|'+d;if(decs[id])return;const sk='d3:'+id;let v=null;try{v=JSON.parse(store(sk))}catch{}
- if(!v){busy=true;render();const names=((d>=2010&&RE[co]?.[ge])||AR[co]?.[ge]||[]).slice(0,7),out=[];try{
-  const rs=await Promise.all(names.map(a=>api('GET','/search?'+new URLSearchParams({q:`artist:"${a}" year:${d}-${Math.min(NOW,d+9)}`,type:'track',limit:10})).then(r=>[a,r])));
-  for(const[a,r]of rs){let n=0;const seen=new Set;for(const t of r?.tracks?.items||[]){const yy=+String(t?.album?.release_date).slice(0,4),nm=tidy(t?.name||''),w=norm(a);if(!t||n>=3||dec(yy)!==d||t.album.album_type==='compilation'||BAD.test(t.name)||(d>=2000&&/remaster|re-?record|\b19\d\d\b/i.test(t.name+' '+t.album.name))||BAD.test(t.album.name)||seen.has(norm(nm)))continue;if(!t.artists.some(z=>norm(z.name).includes(w)||w.includes(norm(z.name))||!/[a-z]/.test(norm(z.name))))continue;seen.add(norm(nm));n++;out.push({a:t.artists.map(z=>z.name).slice(0,2).join(', '),t:nm,y:yy,u:t.uri,im:pic(t)})}}
-  v=out;store(sk,JSON.stringify(v))}finally{busy=false}}
- decs[id]=1;if(co===c().c&&ge===g()&&step===2){stz=merge(stz,v);pick()}render()};
+const decs={},ID={};
+// un brano vale solo se l'artista è proprio uno di quelli del paese: nome identico (o scritto nell'alfabeto locale), non simile
+const nm0=s=>norm(String(s).replace(/^the\s+/i,'')),LOC='EG LB GR RU IR IL JP KR CN TH IN MA'.split(' ');
+const isBy=(t,a,co)=>t.artists?.some(z=>ID[a]?ID[a]===z.id:nm0(z.name)===nm0(a))||(!ID[a]&&LOC.includes(co)&&t.artists?.[0]&&!/[a-z]/.test(norm(t.artists[0].name)));
+const names=(co,ge,d)=>((d>=2010&&RE[co]?.[ge])||AR[co]?.[ge]||[]).slice(0,7);
+const getDec=async(co,ge,d)=>{const id=co+'|'+ge+'|'+d,sk='d5:'+id;if(decs[id])return decs[id];let v=null;try{v=JSON.parse(store(sk))}catch{}
+ if(!v){const l=names(co,ge,d),max=Math.max(3,Math.min(8,Math.ceil(16/(l.length||1)))),out=[];
+  const rs=await Promise.all(l.map(a=>api('GET','/search?'+new URLSearchParams({q:`artist:"${a}" year:${d}-${Math.min(NOW,d+9)}`,type:'track',limit:10})).then(r=>[a,r])));
+  for(const[a,r]of rs){let n=0;const seen=new Set;for(const t of r?.tracks?.items||[]){if(!t?.album)continue;const yy=+String(t.album.release_date).slice(0,4),nm=tidy(t.name||'');if(n>=max||dec(yy)!==d||t.album.album_type==='compilation'||BAD.test(t.name)||(d>=2000&&/remaster|re-?record|\b19\d\d\b/i.test(t.name+' '+t.album.name))||BAD.test(t.album.name)||seen.has(norm(nm))||!isBy(t,a,co))continue;seen.add(norm(nm));n++;out.push({a:who(t),t:nm,y:yy,u:t.uri,im:pic(t)})}}
+  v=out;store(sk,JSON.stringify(v))}
+ return decs[id]=v};
+const loadDec=async(d=dec(y))=>{const co=c().c,ge=g();if(!decs[co+'|'+ge+'|'+d]){busy=true;render()}let v;try{v=await getDec(co,ge,d)}finally{busy=false}if(co===c().c&&ge===g()&&step===2){stz=merge(stz,v);pick()}render()};
+// se in quel decennio non c'è niente, cerca nei decenni vicini dello stesso genere e paese: mai musica di altri
+const nearby=async me=>{const y0=y;for(const d of DS().slice().sort((a,b)=>Math.abs(a-dec(y0))-Math.abs(b-dec(y0)))){await loadDec(d);if(me!==run)return false;if(stz.length){let b=stz[0];for(const s of stz)if(Math.abs(s.y-y0)<Math.abs(b.y-y0))b=s;y=b.y;pick();if(dec(y)!==dec(y0))note='Niente '+dn(y0)+', ecco il più vicino';return true}}k=-1;note='Su Spotify non trovo artisti di qui';np={on:false};render();return false};
 const uri=async s=>{if(s.u)return s.u;const sk='v:'+norm(s.a+s.t);let h=null;try{h=JSON.parse(store(sk))}catch{}if(h){s.im=h.im;return s.u=h.u};const r=await api('GET','/search?'+new URLSearchParams({q:s.t+' '+s.a.split(' & ')[0],type:'track',limit:10})),w=norm(s.a.split(' & ')[0]),ti=norm(s.t).slice(0,8),l=(r?.tracks?.items||[]).filter(Boolean),t=l.find(t=>norm(t.name).startsWith(ti)&&t.artists.some(z=>norm(z.name).includes(w)||w.includes(norm(z.name)))&&!/karaoke|tribute/i.test(t.name));if(t){s.u=t.uri;s.im=pic(t);store(sk,JSON.stringify({u:s.u,im:s.im}))}return s.u};
 // dispositivi: la pagina stessa ("Mappamondo") oppure un'altra app Spotify
 let dev=store('dev')||'',devs=[],own='',np={on:false},cmd=0,sdk=null,seq=0;
@@ -470,18 +476,22 @@ const seek=async()=>{if(dev==='own'&&own)return own;const r=await api('GET','/me
  return(dev&&dev!=='own'&&(f(dev)||devs.find(d=>d.name===store('devn'))))?.id||(devs.find(d=>d.is_active)||{}).id||own||devs[0]?.id||(()=>{throw Object.assign(new Error,{code:'device'})})()};
 const send=async body=>{cmd=Date.now();np.on=true;const id=await target();try{await api('PUT','/me/player/play?device_id='+encodeURIComponent(id),body)}catch(e){if(e.code!=='device')throw e;await new Promise(r=>setTimeout(r,900));await api('PUT','/me/player/play?device_id='+encodeURIComponent(await target()),body)}cmd=Date.now();awake();soon()};
 const soon=()=>{const t0=cmd;setTimeout(()=>{if(cmd===t0){cmd=0;poll()}},1200)};
-const playAt=async()=>{const s=stz[k];if(!s)return;const me=++seq;note='';np={on:true,t:s.t,a:s.a,im:s.im};render();try{const u1=await uri(s);if(u1)await Promise.race([Promise.allSettled(stz.filter(z=>!z.u).slice(0,6).map(uri)),new Promise(r=>setTimeout(r,2500))]);if(me!==seq)return;
-  if(!u1){note='Non c’è su Spotify, passo al prossimo';stz.splice(k,1);k=stz.length?k%stz.length:-1;if(stz[k]){y=stz[k].y;render();return playAt()}np.on=false;return playList()}
-  const after=[...stz.slice(k+1),...stz.slice(0,k)].filter(z=>z.u&&z.u!==u1).map(z=>z.u).slice(0,40);np={on:true,uri:u1,t:s.t,a:s.a,im:s.im};await send({uris:[u1,...after]});render()}catch(e){if(me===seq){np.on=false;fail(e)}}};
-const playList=async()=>{const me=++seq,id=c().c+g()+dec(y);k=-1;touched=true;note='Cerco una playlist';render();try{let p=plc[id];if(!p){const r=await api('GET','/search?'+new URLSearchParams({q:`${g()} ${EN.of(c().c)} ${dec(y)}s`,type:'playlist',limit:10}));p=(r?.playlists?.items||[]).find(Boolean);if(p)plc[id]=p={uri:p.uri,name:p.name}}if(me!==seq)return;if(!p){note='Nessuna playlist trovata';return render()}np={on:true,pl:1};await send({context_uri:p.uri});note='Playlist: '+p.name;render()}catch(e){if(me===seq){np.on=false;fail(e)}}};
+let mine=[];const queue=async(l)=>{mine=l.map(z=>z.u);const s=l[0];np={on:true,uri:s.u,t:s.t,a:s.a,im:s.im};await send({uris:mine});render();
+ // a fine scaletta ricomincia, invece di lasciar scegliere a Spotify
+ setTimeout(()=>api('PUT','/me/player/repeat?state=context').catch(()=>{}),700)};
+const playAt=async keep=>{const s=stz[k];if(!s)return;const me=++seq;if(!keep)note='';np={on:true,t:s.t,a:s.a,im:s.im};render();try{const u1=await uri(s);if(u1)await Promise.race([Promise.allSettled(stz.filter(z=>!z.u).slice(0,6).map(uri)),new Promise(r=>setTimeout(r,2500))]);if(me!==seq)return;
+  if(!u1){stz.splice(k,1);pick();if(k<0&&!(await nearby(run)))return;if(me!==seq)return;y=stz[k].y;render();return playAt(keep)}
+  await queue([s,...[...stz.slice(k+1),...stz.slice(0,k)].filter(z=>z.u&&z.u!==u1)].slice(0,40))}catch(e){if(me===seq){np.on=false;fail(e)}}};
+// tutto il genere mescolato, sempre e solo artisti del paese
+const mix=async()=>{const me=++seq,co=c().c,ge=g();note='Mescolo '+ge;render();try{for(const d of DS()){await loadDec(d);if(me!==seq||co!==c().c||ge!==g())return}const l=stz.filter(z=>z.u);if(!l.length){note='Su Spotify non trovo artisti di qui';return render()}for(let i=l.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[l[i],l[j]]=[l[j],l[i]]}k=stz.indexOf(l[0]);y=l[0].y;touched=true;note=l.length+' brani mescolati';await queue(l.slice(0,50))}catch(e){if(me===seq){np.on=false;fail(e)}}};
 const stop=()=>{};const pause=async()=>{seq++;cmd=Date.now();np.on=false;render();try{await api('PUT','/me/player/pause')}catch(e){if(e.code!=='negato')fail(e)}};
-const resume=async()=>{if(k<0&&!np.uri)return playList();if(k>=0&&(!np.uri||np.uri!==stz[k].u))return playAt();np.on=true;render();try{await send()}catch(e){np.on=false;fail(e)}};
+const resume=async()=>{if(k<0&&!np.uri)return mix();if(k>=0&&(!np.uri||np.uri!==stz[k].u))return playAt();np.on=true;render();try{await send()}catch(e){np.on=false;fail(e)}};
 let wy=null,dice=null;// wy = anno scelto da te: resta quando cambi paese o genere
 const enter=async()=>{const me=++run,ready=ST[c().c+'|'+g()]||[];stz=ready.slice().sort((a,b)=>a.y-b.y);busy=false;note='';y=dice??okY(wy??(DS().includes(2020)?NOW-2:ready[0]?.y??DS()[DS().length-1]+5));dice=null;k=-1;if(stz.length)pick();render();
- try{await loadDec()}catch(e){if(me===run)fail(e)}if(me!==run||step!==2)return;if(stz[k]){y=stz[k].y;playAt()}else playList()};
-const land=async()=>{const me=++run;try{await loadDec()}catch(e){return fail(e)}if(me!==run||step!==2)return;pick();render();if(stz[k])playAt();else playList()};
+ try{await loadDec();if(me!==run||step!==2)return;if(stz[k]||await nearby(me)){y=stz[k].y;playAt(1)}}catch(e){if(me===run)fail(e)}};
+const land=async()=>{const me=++run;note='';try{await loadDec();if(me!==run||step!==2)return;if(stz[k]||await nearby(me)){render();playAt(1)}}catch(e){fail(e)}};
 // segue quello che suona davvero, anche se cambi brano dal telefono
-const poll=async()=>{if(!tk1||document.hidden||Date.now()-cmd<3000)return;try{const r=await api('GET','/me/player');if(Date.now()-cmd<3000)return;const t=r?.item;const old=JSON.stringify([np,cur]);np={on:!!r?.is_playing,uri:t?.uri,t:t?tidy(t.name||''):'',a:who(t),im:pic(t),pl:np.pl};if(r?.device)cur=r.device.name;
+const poll=async()=>{if(!tk1||document.hidden||Date.now()-cmd<3000)return;try{const r=await api('GET','/me/player');if(Date.now()-cmd<3000)return;const t=r?.item;const old=JSON.stringify([np,cur]),was0=np.uri,ours=u=>mine.includes(u);if(r?.is_playing&&t&&mine.length&&was0===mine[mine.length-1]&&!ours(t.uri)&&!ours(t.linked_from?.uri)&&step===2)return mix();np={on:!!r?.is_playing,uri:t?.uri,t:t?tidy(t.name||''):'',a:who(t),im:pic(t),pl:np.pl};if(r?.device)cur=r.device.name;
   if(t&&step===2&&!hold){const i=stz.findIndex(s=>s.u?s.u===t.uri||s.u===t.linked_from?.uri:norm(tidy(t.name||''))===norm(s.t)&&t.artists?.some(z=>norm(s.a).includes(norm(z.name))));if(i>=0&&i!==k){k=i;y=stz[i].y;stz[i].u=t.uri;stz[i].im=pic(t);note='';np.pl=0;return render()}if(i<0&&np.on&&!busy){np.pl=1;k=-1}}if(!hold&&JSON.stringify([np,cur])!==old)render()}catch{}};
 setInterval(poll,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){poll();awake()}});
 let lock=null;const awake=async()=>{try{if(!lock||lock.released)lock=await navigator.wakeLock?.request('screen')}catch{}};
