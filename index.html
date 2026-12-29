@@ -48,6 +48,7 @@ h1 span{overflow-wrap:anywhere;max-height:100%;overflow:hidden}
 #pop.few{width:min(92vw,34em)}#pop[open]{display:flex;flex-direction:column}#pop::backdrop{background:#111b}
 #pop header{display:flex;justify-content:space-between;align-items:center;padding:1.3em 1.4em .8em 2em}#pop h2{margin:0;font-size:2.5em;line-height:1.1;font-weight:900}
 #pop header button{width:max(44px,3.6em);height:max(44px,3.6em);flex:none;border-radius:50%;background:#111;display:grid;place-items:center}#pop svg{width:1.6em;height:1.6em}
+#popw{margin:0;padding:0 1.55em .8em;font-size:1.3em;color:#c23400}#popw:empty{display:none}
 #opts{overflow-y:auto;padding:0 2em 1.6em;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,16em),1fr));column-gap:2em}.few #opts{grid-template-columns:1fr}
 #opts button{border-top:2px solid #111;min-height:max(48px,4.1em);padding:.5em 0;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:.15em}
 #opts b{font-size:1.45em;line-height:1.1}#opts small{font-size:1em;color:#5a5850}#opts .cur{color:#c23400}#opts .cur small{color:#c23400}
@@ -63,7 +64,7 @@ h1 span{overflow-wrap:anywhere;max-height:100%;overflow:hidden}
 <div id="foot"></div>
 <div id="np" hidden><img id="npi" alt=""><div><div id="npl"></div><div id="npt"></div><div id="npa"></div></div><button type="button" id="npb"></button></div>
 </section>
-<dialog id="pop" aria-labelledby="poph"><header><h2 id="poph"></h2><button type="button" id="popx" aria-label="Chiudi"></button></header><div id="opts"></div></dialog>
+<dialog id="pop" aria-labelledby="poph"><header><h2 id="poph"></h2><button type="button" id="popx" aria-label="Chiudi"></button></header><p id="popw" role="status"></p><div id="opts"></div></dialog>
 <form id="setup" hidden><h1>Collega Spotify</h1>
 <div id="cidrow" style="display:contents"><p>Nel pannello sviluppatori di Spotify metti questo Redirect URI: <code id="back"></code> <button type="button" id="copy">Copia</button></p>
 <label for="cid">Client ID<input id="cid" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40"></label></div>
@@ -303,10 +304,10 @@ const norm=s=>String(s).normalize('NFD').replace(/[^\p{L}\p{N}]/gu,'').toLowerCa
 const merge=(a,b)=>{const o=[],seen=new Set;for(const s of[...a,...b]){const id=norm(s.t)+norm(s.a).slice(0,5);if(!seen.has(id)){seen.add(id);o.push(s)}}return o.sort((p,q)=>p.y-q.y)};
 const start=i=>{unlock();run++;busy=false;gi=i;step=2;touched=false;stz=[];k=-1;fly();render();enter();save()};
 // popup: scelta del genere e di dove suonare
-const pop=$('pop'),popup=(title,items,few)=>{$('poph').textContent=title;pop.classList.toggle('few',!!few);$('opts').replaceChildren(...items.map(([t,sm,cu,f])=>{const e=el('button',{type:'button',className:cu?'cur':'',onclick:()=>{pop.close();f()}},el('b',{textContent:t}),el('small',{textContent:sm}));if(cu)e.setAttribute('aria-current','true');return e}));if(!pop.open)pop.showModal();const f=$('opts').querySelector('.cur')||$('opts').firstChild;f.focus({preventScroll:true});$('opts').scrollTop=0;if(f.className)f.scrollIntoView({block:'nearest'})};
+const pop=$('pop'),popup=(title,items,few,why)=>{$('poph').textContent=title;$('popw').textContent=why||'';pop.classList.toggle('few',!!few);$('opts').replaceChildren(...items.map(([t,sm,cu,f])=>{const e=el('button',{type:'button',className:cu?'cur':'',onclick:()=>{pop.close();f()}},el('b',{textContent:t}),el('small',{textContent:sm}));if(cu)e.setAttribute('aria-current','true');return e}));if(!pop.open)pop.showModal();const f=$('opts').querySelector('.cur')||$('opts').firstChild;f.focus({preventScroll:true});$('opts').scrollTop=0;if(f.className)f.scrollIntoView({block:'nearest'})};
 $('popx').onclick=()=>pop.close();pop.onclick=e=>{if(e.target===pop)pop.close()};
 pop.onkeydown=e=>{const d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(d){e.preventDefault();const o=[...$('opts').children],i=o.indexOf(document.activeElement);o[(i+d+o.length)%o.length].focus()}};
-const choose=()=>{unlock();popup(c().n,G().map((v,i)=>[v,span(M[c().c][v]),step===2&&i===gi,()=>start(i)]))};
+const opts=()=>G().map((v,i)=>[v,span(M[c().c][v]),step===2&&i===gi,()=>start(i)]),choose=()=>{unlock();popup(c().n,opts())};
 const back=s=>{run++;busy=false;step=s;fly();render();save()};
 const move=d=>{unlock();if(step===0){ci=(ci+d+C.length)%C.length;gi=0;fly();render()}else if(k<0&&np.on){cmd=Date.now();api('POST','/me/player/'+(d>0?'next':'previous')).then(soon).catch(fail)}else if(stz.length){k=k<0?(d>0?0:stz.length-1):(k+d+stz.length)%stz.length;y=stz[k].y;touched=true;render();playAt()}save()};
 
@@ -433,6 +434,60 @@ SE|Pop:Zara Larsson;Robyn;Tove Lo;Lykke Li;Veronica Maggio;Icona Pop|Jazz:Nils L
 TH|Luk thung:Tai Orathai;Monkaen Kaenkoon;Lamyai Haithongkham;Kong Huayrai|Mor lam:The Paradise Bangkok Molam International Band;Khun Narin|Pop:Phum Viphurit;Palmy;Jeff Satur;Billkin;4EVE;BNK48|Hip hop:MILLI;YOUNGOHM;Thaitanium;F.HERO;TWOPEE|+Indie 12:Scrubb;TELEx TELEXs;Safeplanet;Phum Viphurit
 TR|Türkü:Erkan Oğur;Sabahat Akkiraz;Cem Adrian;Kalben|Arabesk:İbrahim Tatlıses;Müslüm Gürses;Hakan Altun;Cengiz Kurtoğlu|Pop:Tarkan;Sıla;Hadise;Mabel Matiz;Edis;Sezen Aksu|Rock:maNga;Mor ve Ötesi;Adamlar;Yüzyüzeyken Konuşuruz;Büyük Ev Ablukada|Hip hop:Ezhel;Ceza;UZI;Motive;Gazapizm;Lvbel C5|Elettronica:Islandman;Baba Zula;Mercan Dede;Mahmut Orhan;Burak Yeter|+Nuova psichedelia 12:Gaye Su Akyol;Derya Yıldırım & Grup Şimşek;Lalalar;BaBa ZuLa
 VE|Joropo:Reynaldo Armas;C4 Trío;Rafael Pollo Brito|Gaita zuliana:Guaco;Maracaibo 15;Gran Coquivacoa;Ricardo Cepeda|Salsa:Oscar D'León;Guaco;Servando & Florentino;Bailatino|Rock:La Vida Bohème;Viniloversus;Caramelos De Cianuro;Los Mesoneros|Ska:Desorden Público;Los Amigos Invisibles;Rawayana|+Pop 12:Rawayana;Danny Ocean;Elena Rose|+Urbano 12:Akapellah;Micro TDH;Big Soto;Neutro Shorty;Arca`.split('\n').forEach(l=>{const[co,...v]=l.split('|');RE[co]={};for(const z of v){const i=z.indexOf(':');let n=z.slice(0,i);const a=z.slice(i+1).split(';');if(n[0]==='+'){const j=n.lastIndexOf(' '),ds=[...new Set(n.slice(j+1))].map(x=>+x<5?2000+x*10:1900+x*10);n=n.slice(1,j);M[co][n]=ds;(AR[co]=AR[co]||{})[n]=n==='Pop'&&co==='US'?['Frank Sinatra','The Beach Boys','Michael Jackson','Madonna','Britney Spears','Beyoncé']:n==='Pop'&&co==='GB'?['Cliff Richard','Petula Clark','Elton John','George Michael','Spice Girls','Robbie Williams']:n==='Indie rock'&&co==='GB'?['The Smiths','The Stone Roses','Radiohead','The Libertines','Arctic Monkeys']:a}else for(const d of[2010,2020])if(!M[co][n].includes(d))M[co][n].push(d);RE[co][n]=a}});
+// generi e decenni in cui quegli artisti hanno davvero dischi (controllati su un catalogo): gli altri non si possono scegliere
+const DD=x=>[...x].map(v=>+v<5?2000+v*10:1900+v*10);
+`AR|Pop 12|Trap 12|Elettronica 012|Cumbia 9012|Rock 89012|Tango 567812|Folk 567812
+AU|Pop 12|Psichedelia 12|Hip hop e soul 12|Indie rock 9012|Elettronica 012|Rock 789012|Pub rock 8|Punk 89|Synth-pop 80
+AT|Pop 89012|Indie 12|Techno 012|Jazz 89012|Downtempo 90
+BE|Pop 812|Hip hop 12|Jazz 12|Techno 9012|Indie rock 9012|Chanson 68|EBM 89
+BR|Pop 12|Baile funk 012|Hip hop 012|Sertanejo 012|Metal 89012|Rock 89012|Samba e MPB 6789012|Bossa nova 678|Tropicália 67|Soul e funk 79
+CA|Pop 012|R&B 12|Indie rock 012|Hip hop 9012|Elettronica 9012|Synth-pop 8012|Folk 6789012|Rock 6789012|Jazz 6789012
+CL|Pop 012|Urbano 12|Techno 9012|Rock 789012|Cumbia 89012|Nueva canción 6789
+CN|Pop 9012|Elettronica 12|Hip hop 012|Post-punk 012|Rock 89012|Cantautori 012
+CO|Pop 9012|Reggaeton 12|Rock 89012|Salsa 789012|Champeta 812|Cumbia 56789012|Vallenato 6789012
+KR|R&B 12|Elettronica 12|K-pop 012|Hip hop 012|Indie rock 9012|Ballad 89012|Trot 6789012|Rock psichedelico 7
+CU|Fusion 12|Reggaeton 012|Timba 9012|Hip hop 012|Jazz latino 789012|Son cubano 9012|Mambo e cha cha cha 5|Nueva trova 789
+DK|Pop 9012|Indie 12|Elettronica 012|Hip hop 12|Metal 89012|Rock 79012|Jazz 56789012
+EG|Pop 89012|Alternativa 12|Elettronica 12|Hip hop 12|Mahraganat 12|Shaabi 9012|Canzone araba 5678|Jazz 9
+ET|Pop 89012|Ethio-jazz 7012|Swing etiope 7
+FR|Pop 6789012|Metal 12|Rock indie 012|House 9012|Synth-pop 012|Hip hop 9012|Elettronica 79012|Chanson 89012|Jazz 6789012|Rock progressivo 78|Downtempo 90
+DE|Pop 12|Indie e post-punk 12|Hip hop 9012|Synth-pop 89012|Techno 9012|Elettronica 89012|Metal 789012|Ambient 9012|Schlager 6789012|Krautrock 7|Neue Deutsche Welle 8
+GH|Drill 2|Afrobeats 12|Hiplife 9012|Gospel 9012|Highlife 5679012
+JM|Dancehall 89012|Reggae 789012|Ska e rocksteady 6|Dub 789
+JP|J-pop 012|Indie rock 012|Hip hop 012|Elettronica 9012|Metal 89012|Ambient 789012|Enka 6789012|Jazz 6789012|Folk 7|Rock psichedelico 7|City pop 78|Synth-pop 78|Shibuya-kei 90
+GR|Pop 9012|Trap 12|Metal 9012|Elettronica 89012|Entechno 6789012|Rock 679012|Laiko 5689012|Rebetiko 5
+IN|Indie 12|Hip hop 12|Elettronica 012|Bhangra 789012|Rock 012|Classica indiana 6789012|Bollywood 6789012|Rock psichedelico 7
+ID|Pop 6789012|Hip hop 12|Metal 012|Dangdut 789012|Rock 89012|Gamelan 12
+IR|Elettronica 12|Hip hop 012|Pop di oggi 012|Rock 9012|Classica persiana 89012|Pop 7
+IE|Pop 89012|Hip hop 12|Elettronica 12|Post-punk 812|Rock 789012|Folk 89012|Punk 89|Shoegaze 890
+IS|Pop e jazz 12|Post-rock 9012|Elettronica 9012|Indie rock 9012|Metal 012|Art pop 89012
+IL|Pop 012|Psytrance 9012|Hip hop 9012|Jazz 9012|Mizrahi 789012|Rock 789012|Folk 67
+IT|Pop 6789012|Trap 12|Indie 12|Funk e soul di Napoli 12|Elettronica 012|Hip hop 9012|Rock 9012|House 9012|Cantautori 6789012|Jazz 6789012|Colonne sonore 678|Rock progressivo 7|Italo disco 8|Punk 89|Neapolitan power 78
+LB|Pop 9012|Elettronica 12|Indie rock 12|Jazz 89012|Canzone araba 56789
+ML|Pop 9012|Hip hop 12|Balani 2|Desert blues 89012|Kora 7012|Wassoulou 89012|Orchestre mandinghe 79
+MA|Pop 012|Hip hop 012|Raï 9012|Gnawa 89012|Chaabi 012|Folk 789
+MX|Pop 789012|Indie 12|Elettronica 012|Corridos 9012|Cumbia 9012|Mariachi e ranchera 6789012|Rock 6789012|Son jarocho 9012|Bolero 5678
+NG|Alté 12|Afrobeats 12|Hip hop 012|Fuji 2|Afrobeat 79012|Highlife 78|Jùjú 789|Funk 7|Reggae 9
+NO|Pop 89012|Indie 012|Hip hop 012|Ambient 9012|Elettronica 012|Black metal 9012|Jazz 789012|Downtempo 0
+NZ|Pop 89012|Hip hop 9012|Indie rock 89012|Reggae 9012|Rock 679012
+NL|Pop 789012|Indie 12|Hardcore 9012|Trance 9012|House ed EDM 012|Hip hop 12|Techno 9012|Metal 89012|Rock 789012
+PE|Elettronica 12|Pop e indie 012|Chicha 6789012|Huayno 6789012|Afroperuviana 679012|Vals criollo 678|Rock psichedelico 67
+PL|Pop 9012|Elettronica 12|Hip hop 012|Metal 9012|Rock 89012|Jazz 6789012|Punk 89|Poesia cantata 678
+PT|Pop 12|Rock indie 12|Kuduro e batida 012|Hip hop 012|Rock 89012|Fado 79012|Canzone di protesta 67
+GB|Pop 789012|Jazz 12|Grime 012|Dubstep 012|Jungle e drum'n'bass 9012|Hip hop 12|House 89012|Indie rock 89012|Metal 789012|Post-punk 78012|Synth-pop 8012|Ambient 9012|Folk 6789012|Soul 89012|Beat 6|Rock psichedelico 67|Rock progressivo 67|Glam rock 7|Punk 789|Shoegaze 89|Trip hop 90|Britpop 9
+RU|Pop 789012|Hip hop 9012|Post-punk 012|Rock 9012|Elettronica 8012|Bardi 78
+SN|Folk 89012|Hip hop 9012|Mbalax 789012|Orchestre afrocubane 8
+ES|Pop 6789012|Trap 12|Elettronica 012|Indie rock 9012|Rock 789012|Rumba 89012|Flamenco 6789012|Copla 56|Punk 89
+US|Pop 6789012|Hyperpop 12|Trap 012|R&B 9012|Elettronica 012|House 9012|Techno 9012|Indie rock 89012|Punk 789012|Hip hop 9012|Metal 89012|Jazz 56789012|Blues 56789012|Country 56789012|Soul 6789012|Folk 6789012|Rock and roll 5|Rock psichedelico 67|Funk 678|Disco 78|Grunge 89
+ZA|Pop 12|Amapiano 12|Gqom 12|Hip hop 12|House 9012|Afropop 89012|Jazz 6789012|Isicathamiya 789012|Mbaqanga 789|Kwaito 90
+SE|Pop 89012|Indie rock 9012|Elettronica 012|Hip hop 9012|Metal 89012|Folk 679012|Jazz 6789012|Rock progressivo 7|Punk 789
+TH|Pop 012|Indie 12|Hip hop 9012|Mor lam 12|Luk thung 2|Rock 89
+TR|Pop 6789012|Nuova psichedelia 12|Rock 9012|Hip hop 012|Elettronica 9012|Arabesk 6789012|Türkü 6789012|Rock psichedelico 67
+VE|Pop 12|Urbano 12|Ska 012|Gaita zuliana 6789012|Salsa 6789012|Rock 9012|Joropo 6789012|Elettronica 78`.split('\n').forEach(l=>{const[co,...v]=l.split('|'),o={};for(const z of v){const i=z.lastIndexOf(' ');o[z.slice(0,i)]=DD(z.slice(i+1))}M[co]=o});
+// quello che Spotify ha già dato vuoto su questo dispositivo
+const NO=new Set((()=>{try{return JSON.parse(store('no1'))||[]}catch{return[]}})());
+const ban=(co,ge,d)=>{NO.add(co+'|'+ge+'|'+d);store('no1',JSON.stringify([...NO]))};
+for(const co in M)for(const ge in M[co]){const l=M[co][ge].filter(d=>!NO.has(co+'|'+ge+'|'+d));if(l.length)M[co][ge]=l;else if(Object.keys(M[co]).length>1)delete M[co][ge]}
 // prima i generi vivi oggi (pop, poi dal più giovane), in fondo quelli storici
 for(const co in M){const e=Object.entries(M[co]);M[co]=Object.fromEntries([...e.filter(v=>v[1].includes(2020)).sort((p,q)=>(q[0]==='Pop')-(p[0]==='Pop')||q[1][0]-p[1][0]),...e.filter(v=>!v[1].includes(2020))])}
 const CLIENT_ID='295cac39587a4b91a83d3eaa827db00a';// pubblico per natura: non è una password
@@ -456,1514 +511,2166 @@ const pic=t=>{const l=t?.album?.images||[];return(l.find(i=>i.width<=320)||l[0])
 const tidy=s=>s.replace(/\s*[-–(\[]\s*[^-–(\[]*\b(remaster(ed)?|mono|stereo|single version|album version)\b.*$/i,'')||s,BAD=/\b(live|karaoke|tribute|best of|greatest hits|anthology|collection|essential|en vivo|ao vivo|remix)\b/i;
 const decs={};
 // codice Spotify ufficiale degli artisti la cui nazionalità è confermata da Wikidata: evita gli omonimi
-const ID=Object.fromEntries(`100 gecs~6PfSUFtkMVoDkx4MQkzOi3
-1000mods~7EgAHTw2PMP7a1tAEtue89
-2000 And One~0SukupP5DxUpHP1yuO0agB
-7liwa~7fmcLXdUj5tVr806b7Uzt3
-A Guy Called Gerald~1TV0WTE9ukywcLGMh4j4iU
-A Split-Second~71gWzwSxShFL9PT0jiBTCC
-A Tribe Called Quest~09hVIj6vWgoCDtT03h8ZCa
-A.R. Rahman~1mYsTxnqsietFxj1OgoGbG
-ABBA~0LcJLqbBmaGUft1e9Mm8HV
-AC/DC~711MCceyCBcFnzjGY4Q7Un
-AKA~1QIghPIrXQQ22G1yNtAKFX
-AP Dhillon~6LEG9Ld1aLImEFEVHdWNSB
-AURORA~1WgXqy2Dd70QQOU7Ay074N
-Abdelaziz Stati~43TeJ7uEQzDLp3hXmzY2X1
-Abdullah Ibrahim~39mb0I6tdTcCXkeigvzxOJ
-Accept~3JDIAtVrJdQ7GFOX26LYpv
-Ace Ventura~7bSyjB4y9NAhoUDrZTpYt4
-Ace of Base~5ksRONqssB7BR161NTtJAm
-Adam Bałdych~6oiyvsyWed0CUGZvOKRXJE
-Adamlar~1g4J8P1JWwanNyyXckRX5W
-Adamo~26ycUCO6mpGAZPw9yHzhon,37r3ZUhErh0QPJENMsAPBG
-Adele~4dpARuHxo51G3z768sgnrY
-Ado~6mEQK9m2krja6X1cfsAjfl
-Adrianne Lenker~4aKWmkWAKviFlyvHYPTNQY
-Afrojack~4D75GcNG95ebPtNvoNVXhz
-Ahmed Saad~5D2ui1KD49TfyCDb35zf5V
-Aimyon~5kVZa4lFUmAQlBogl1fkd6
-Air~1P6U1dCeHxPui5pIrGmndZ
-Aitana~7eLcDZDYHXZCebtQmVFL25
-Ajda Pekkan~27XMnTLvCO7t3qGlQyTMkF
-Akapellah~6fMZytDgX1Q9OV6ndSugym
-Akon~0z4gvV4rjIZ9wHck67ucSV,1XSK16Oe5WcjnZkhAg3BDH
-Akvarium~3nAumcukmBxn8y7Su8RagW
-Al Green~3dkbV4qihUeMsqN4vBGg93
-Alan Walker~7vk5e3vY1uw9plTHJAMwjN
-Alcest~0d5ZwMtCer8dQdOPAgWhe7
-Aldous Harding~3lmR0qMiGuoIF9UC54egcG
-Alejandro Fernández~6sq1yF0OZEWA4xoXVKW1L9
-Alex Anwandter~0M8uC0u1YRUGCieOKmQF02
-Ali Akbar Khan~2GUxWjR8cNgljddVLEp72u
-Ali Farka Touré~3mNygoyrEKLgo6sx0MzwOL
-Alice In Chains~64tNsm6TnZe2zpcMVMOoHL
-Alien Weaponry~2vov4zolAP7zbIhB5CsIPm
-Alireza Ghorbani~5tJdqzQYWhaBSWzGVhqGUX
-Alla Pugacheva~7lyhSLlB5fWJmU5eB6k84L
-Alphaville~0xliTEbFfy5HQHvsTknTkX
-Altin Gün~37PL04N8kBWWW69jdrMMWT
-Alvvays~3kzwYV3OCB010YfXMF0Avt
-Aly & Fila~2hL1EouqXLtBEB6JKnPF0h
-Amadou & Mariam~3KH7WsR2JZQ94Ik8SyabU6
-Amaia~1WLEfsQjvgtFSGkrHonzFX
-Amason~4cJKxS7uOPhwb5UQ70sYpN
-Amelie Lens~5Ho1vKl1Uz8bJlk4vbmvmf
-Amr Diab~5abSRg0xN1NV3gLbuvX24M
-Amy Winehouse~6Q192DXotxtaysaqNPy5yR
-Amyl and The Sniffers~3NqV2DJoAWsjl787bWaHW7
-Amália Rodrigues~0DBF33ctUe4yhxKP3eTcCt
-Ana Castela~2CKOmarVWvWqkNWUatHCex
-Ana Frango Elétrico~7uvxsk688pwnBNA62cTKS1
-Ana Mena~6k8mwkKJKKjBILo7ypBspl
-Anavitória~1sPg5EHuQXTMElpZ4iUgXe
-Anderson .Paak~3jK9MiCrA42lLAdMGUZpwa
-Andrea Berg~5dXbkgq9goxRAwCFoNU9Dp
-Andy Shauf~5mFKYdmiYwNJTDtSzgFyQx
-Ange~2pUqkhG7JEwHtk3hvD4qZL
-Angerfist~4sQNUQjOYj9rV2sdfJ8laS
-Angra~7IAXZaLTb6nkJr8RmVPn5y
-Angèle~3QVolfxko2UyCOtexhVTli
-Anitta~7FNnA9vBm6EKceENgCGRMb
-Anna Vissi~3qg78GGGWP04yTv0ZQMsXl
-Annalisa~0EqkKYDK9EkKY5N7zU3FPv
-AnnenMayKantereit~23xqmJEN3oVxwzqtNIyR5m
-Anouk~6ltVunYjAAD70YtVO6rxvX
-Anri~0xGtOrmB2hnrNRLG3vhpSo
-Antônio Carlos Jobim~3pO5VjZ4wOHCMBXOvbMISG
-Anuv Jain~4gdMJYnopf2nEUcanAwstx
-Aníbal Troilo~7zsTaSj1Q4jSCjbj5GtmoN
-Apache 207~1qQLhymHXFPtP5U8KNKsm6
-Aphex Twin~1A6LF8jYHkaRro5x8JRT2w,4MereuUSDthtDmHGRbnzcF,6UC6AToA8htuQGcdEHmoiT,6ULjGlnhcCwHIJigN47K5U,6kBDZFXuLrZgHnvmPu9NsG,6mY1r4dK6OkLZyr9n7gc9e
-Aphrodite's Child~2XhhAWeUOlrZnGOB7aKEI8
-Apparat~40Ojab0UtVQFjA76qXr8Ot
-Aqua~6kBjAFKyd0he7LiA5GQ3Gz
-Arca~4SQdUpG4f7UbkJG3cJ2Iyj
-Arcade Fire~3kjuyTCjPG1WMFCiyc5IuB
-Architects~3ZztVuWxHzNpl0THurTFCv
-Arctic Monkeys~7Ln80lUS6He07XvHI8qqHH
-Arde Bogotá~2Wwiu1wnq1W8AMYbWuRFDH
-Area~6o2PxnpsrQ352kwYlEwjvR
-Aretha Franklin~7nwUJBm0HE4ZxD3f5cy5ok
-Arif~0NRlijLuBEPVj8wif58S0N,3l4RyQwQ0kHZ9Q9cQbRNMr
-Arijit Singh~4YRxDV8wJFPHPTeXepOstw
-Arik Einstein~16XberediOtO5CaMrx85cR
-Armando Manzanero~5lODCkFdEtpPn3YxfmyLfT
-Armin van Buuren~0SfsnGyD8FpIN4U4WCkBZ5
-Asaf Avidan~7t51dSX8ZkKC7VoKRd0lME
-Asake~3a1tBryiczPAZpgoZN9Rzg
-Ases Falsos~5duXcUlwdTvVHJTLWJa2j1
-Asha Bhosle~5as8A4G47Ohu9NSWs3Je8U
-Asma Lmnawar~3P3OCB20KqjdkpIP8fnTq3
-Asta Kask~5rGLwYZPJr2rUTiDk5JoWX
-Aster Aweke~6oCxgUP6Vdx3YIJb59Ia0L
-Astor Piazzolla~7dsugSamBB7enWE2IrlbFg
-Astrix~3dUltShd2gJQc98Kc7Syit
-Aterciopelados~3MqjsWDLhq8SyY6N3PE8yW
-Augustus Pablo~5WwEQwX3ruZofwDDqtOXwI
-Austra~1o43SzzuLoyOxqThmp7s0g
-Avalon Emerson~4yrO1N273PlTaixa4BNwBz
-Avatar~4jpaXieuls7LVzG1uma5Rs
-Avicii~1vCWHaC5f2uS3yhpwWbIA6
-Avishai Cohen~5wu05jGsVMAFHYMYHqCB9l,7pLCGEFmIawVDA35Up9OSG
-Awich~0FnDCrmcQT8qz5TEsZIYw5
-Axwell~1xNmvlEiICkRlRGqlNFZ43
-Aya Nakamura~7IlRNXHjoOCgEAWN5qYksg
-Ayliva~2rEVnwCPBeGkWMv425KoG1
-Ayra Starr~3ZpEKRjHaHANcpk10u6Ntq
-Aziz Sahmaoui~2MyGX3OGQZIkztt1Rx2dNF
-Aşık Veysel~7rVsiFwBEEmTNoStle68F3
-B.B. King~5xLSa7l4IV1gsQfhAMvl0U
-BABYMETAL~630wzNP2OL7fl4Xl0GnMWq
-BADBADNOTGOOD~65dGLGjkw3UbddUg2GKQoZ
-BAND-MAID~5Wh3G01Xfxn2zzEZNpuYHH
-BIGBANG~4Kxlr1PRlDKEB0ekOCyHgX
-BLACKPINK~41MozSoPIsD1dJM0CLPjZF
-BNK48~0A7q0U0IEdNOHWnQpMRQdD
-BROODS~5r5Va4lVQ1zjEfbJSrmCsS
-BTS~3Nrfpe0tUJi4K4DXYWgMUX
-Baaba Maal~49z6oAiD2RpyUf5yLJs7Nf
-Babasónicos~2F9pvj94b52wGKs0OqiNi2
-Babes Wodumo~3jfVtv9mWfW0c5b3Fx440e
-Bad Gyal~4F4pp8NUW08JuXwnoxglpN
-Badshah~0y59o4v8uw5crbN9M3JiL1
-Baest~4UtjZRQc6qXhAd1kqyLvqp
-Bahamas~4C50EbCS11M0VbGyH3OfLt
-Baiuca~2GSXsSy3YzWsp4BXfSGucS
-Bajofondo~43RFHTd73eBSSdLOPRb4ZG,4Wk0MW9d5uu6WbAgRCuH4O
-Ball Park Music~1ououJVWgWsHWMYDLvT7sH
-Balthazar~4oMBP1OWXtmxyDhAj2aRyQ
-Barbara~4TNiKyCX2oCvdo1sTgHcRw
-Bareto~5piEbDj9Q4qiZvNO8Gktv7
-Barış Manço~3eVuump9qyK0YCQQo4mKbc
-Basement Jaxx~4YrKBkKSVeqDamzBPWVnSJ
-Basta~7as5DY4Rz9jac9tgoTrj9H
-Bathory~6rBvjnvdsRxFRSrq1StGOM
-Batushka~4JbGNRHZzUZLWOWMTIXRdw
-Bawrut~15naE0RS2asDfn93USLJqV
-Bazart~3kcwSBHk3lMgHMHuxjJLNZ
-Bedoes 2115~0LX2VNf5w4iOHW1yyIqb74
-Beenie Man~4L3GTE04bW5N7azA9QPhjA
-Beenzino~7IrDIIq3j04exsiF3Z7CPg
-Beginner~4XkhEirR2JZT4fncyOxxtf
-Behemoth~1MK0sGeyTNkbefYGj673e9
-Bel Canto~5Bz8k8phXRsAtBB6xrIR83
-Ben Howard~5schNIzWdI9gJ1QRK8SBnc
-Ben Klock~1vJHfCreWAS46V8RZ67ojo
-Benee~0Cp8WN4V8Tu4QJQwCN5Md4
-Benjamin Biolay~26Kq9bSJsElA93PflKEB1A
-Benny Benassi~4Ws2otunReOa6BbwxxpCt6
-Berry Sakharof~2wp6i8BxLF3UrF1J3LY4WC
-Bicep~73A3bLnfnz5BoQjb4gNCga
-Big Thief~5QdyldG4Fl4TPiOIeMNpBZ
-Bilderbuch~2ErWLckuGFl84nGmg5fwyG
-Billie Eilish~6qqNVTkY8uBg9cP3Jd7DAH
-Billkin~2a727ekkPaUHk0bMifk7fj
-Bizarrap~716NhGYqD1jl2wI1Qkgq36
-Björk~3HDfNAh4MpiptvaJP9We0w,7w29UYBi0qsHi5RTcv3lmA
-Black Box~6tsRo8ErXzpHk3tQeH6GBW
-Black Coffee~6wMr4zKPrrR0UVz08WtUWc
-Black Country, New Road~3PP6ghmOlDl2jaKaH0avUN
-Black Flag~5Mhs3Eu8lU6sRCtRYsmABV
-Black Flower~3sWzPqn412qggAJRtI6Bvz
-Black Panther~0zj66XhQP4EPkat7XkBYL0
-Black Sabbath~5M52tdBnJaKSvOpJGz8mfZ
-Black Sherif~2LiqbH7OhqP0yuaG8VL1wJ
-Bladee~2xvtxDNInKDV4AvGmjw6d1
-Blessd~1TA5sGRlKUJXBN4ZyJuDIX
-Bloodywood~4HFpzehKjow2WqU4EJ6Wy9
-Blur~7MhMgCo0Bl0Kukl93PZbYS
-Bob Dylan~74ASZWbe4lXaubB36ztrGX
-Bob Marley & The Wailers~2QsynagSdAqZj3U9HgDzjD
-Bob Sinclar~5YFS41yoX0YuFY39fq21oN
-Bomba Estéreo~5n9bMYfz9qss2VOW89EVs2
-Bomrani~1E1jUKktEqVhVfJ79nzqKy
-Bon Iver~4LEiUm1SRbFMgfqnQTwUbQ
-Bonobo~0cmWgDlu9CwTgxPhf403hb
-Booba~58wXmynHaAWI5hwlPZP3qL
-Boris~3EgMK920cIH5aLxFnJ6zSi
-Brad Mehldau~2vI9KFm0fwSfPrpEgOeIbq
-Breakbot~0iui2Be5CP8EWxvHYsVspL
-Brenda Fassie~07Pw9XQo0hIwtKRrBwo0Rl
-Brent Faiyaz~3tlXnStJ1fFhdScmQeLpuG
-Brian Eno~7MSUfLeTdDEoZiJPDSBXgi
-Bring Me The Horizon~1Ffb6ejR6Fe5IamqA5oRUF
-Brodka~4D22jVMhvZgzvt8Hh9AcKY
-Broken Social Scene~7lOJ7WXyopaxri0dbOiZkd
-Bryan Adams~3Z02hBLubJxuFJfhacLSDc
-Bríet~6opz1Ax3VqCmeQBGax1erx
-Buddy Guy~2gCsNOpiBaMNh20jQ5prf0
-Buddy Holly~3wYyutjgII8LJVVOLrGI0D
-Buena Vista Social Club~11kBu957KTYoAltZHDm8gW
-Buerak~2L1ldSV7eVssSmGfPAZyKc
-Bugge Wesseltoft~4p35pLn1lRgqoVVsnqNZEK
-Bugzy Malone~4Dokdwa3WB7ilQ2c2qvIBL
-Bulat Okudzhava~0ZahzpqsK9YXqiThUYRcx5
-Buntspecht~2oblUaHZixbcEIQR9Jhrcj
-Burak Yeter~4ON1ruy5ijE7ZPQthbrkgI
-Buraka Som Sistema~6zUiRChNyL3HEezOd1Wjam
-Burgerkill~77X41f0zoHXGhC3a3UvdJk
-Burial~0uCCBpmg6MrPb1KY2msceF
-Burna Boy~3wcj11K77LjEY1PkEazffa
-Burning Spear~6qaKS0nzGP4hfjl4aFZmEU
-Buzzcocks~2DxlS3lTLFIq70S7ap5H3y
-Bárbara Bandeira~4zhMand4AowXuUz4VpGiTJ
-Bárbara Tinoco~10okQWuBo3LEA8HSZ1VUMT
-C. Tangana~5TYxZTjIPqKM8K8NuP9woO
-C.J. Bolland~51OKtNtm24ALAjAHBMiFng
-CCCP Fedeli alla linea~18cezosJ2J9c3XZ7uVmMf0
-CHAI~0NZsNnETGPWLKJj2Y0vpBx
-CHIC~0Xf8oDAJYd2D0k3NLI19OV
-CHVRCHES~3CjlHNtplJyTf9npxaPl5w
-CMAT~3VBNIRx1LxVdRqOiPgkLwv
-CRO~3utZ2yeQk0Z3BCOBWP7Vlu
-Ca7riel & Paco Amoroso~6I8TDGeUmmLom8auKPzMdX
-Caetano Veloso~7HGNYPmbDrMkylWqeFCOIQ
-Café Tacvba~09xj0S68Y1OU1vHMCZAIvz
-Caifanes~1GImnM7WYVp95431ypofy9
-Cairokee~2GVksDv9UpY60i4CvytrZK
-Calcutta~582KhTHEVOONNQLmQ5612r
-Camilo~28gNT5KBp7IjEOQoevXf9N
-Can~4l8xPGtl6DHR2uvunqrl8r
-Capicua~58jMhidjL2mOrbEI3D0RTZ
-Capo Plaza~5SulO4l40qDuV9zUGLZx7n
-Car Seat Headrest~5PbpKlxQE0Ktl5lcNABoFf
-Carach Angren~7sJC2WkTzn7gqUhVfP9sOm
-Caramelos De Cianuro~34OLInsXImlQpjzmQw9Wd3
-Caribou~4aEnNH9PuU1HF3TsZTru54,4nhvb6x9ZhPiYCzrHDNia9
-Carl Craig~17dbJyUCrxh4I7iyUrjaHU
-Carla Morrison~0XK6kT7xcZAlcYrNjOgzJe
-Carlos Vives~4vhNDa5ycK0ST968ek7kRr
-Carlos do Carmo~5SSP8GEspuEnzFcvJGABPR
-Carly Rae Jepsen~6sFIWsNpZYqfjUpaCgueju
-Carolina Deslandes~6xolQjWFT24ykWke55u9fU
-Carolina Durante~2BVE7Pqd8kxv9xEsuvoJoE
-Cartola~0RSWHhBUwW7lhCqXqxKxWN
-Casper~6UDhlW8uEVBBrqHS3RrKuv
-Cassiano~23E2hrdvZnKUYpNZRIxhjx
-Cassius~4sf3QZW8a3xZ14IGsOAzoy
-Caterina Barbieri~5P9sPzKeZ0A6OEe3hQAR0v,61WgG5fz5ilJrMne7tE1zu
-Celeste~49HlOY4gkHqsYG9GCuhkcc
-Cem Adrian~2AWUCT9xtcvkjpFq1ZgpPj
-Cem Karaca~1lIbZfJvMQRqzhtCQsg5EI
-Central Cee~5H4yInM5zmHqpKIoMNAx4r
-Ceza~28Qbi9jTj2eej21P2mImZI
-Cezinando~504cl42JQLRqlZddfZ3S4z
-Chaartaar~3juum1Huev3gBqWuTfHzML
-Chancha Vía Circuito~6E8vZ5lkpXbXlkgHhbVJSl
-Chango Spasiuk~0qGRkfnUqWeG49vbCv6rMY
-Chappell Roan~7GlBOeep6PqTfFi59PTUUN
-Charles Aznavour~2hgP9Ap2tc10R5jrQaEpMT
-Charles Bradley~462T0buQ5ScBUQCRpodDRf
-Charli xcx~25uiPmTg16RbhZWAqwLBy5
-Charlotte Day Wilson~3GQboECxDT1xqPPWC30p7v
-Charlotte de Witte~1lJhME1ZpzsEa5M0wW6Mso
-Charly García~3jO7X5KupvwmWTHGtHgcgo
-Chase & Status~3jNkaOXasoc7RsxdchvEVq
-Cheikh Lô~6CFWXwqEBUi0UFoIIxmg9h
-Chico Buarque~6tOsSffQQIXmK8TqsDck8t
-Chico Trujillo~6Hs8U0JO2nacXFG4kp15Co
-Chihei Hatakeyama~4G1ZsxfEEztbE1VcnNInPg
-Chinese Football~65qWysYTXcTL8nqZzg84Hk
-Chris Stapleton~4YLtscXsxbVgi031ovDDdh
-Christian Nodal~0XwVARXT135rw8lyw1EeWP
-Christine and the Queens~04vj3iPUiVh5melWr0w3xT,4fWWr45mgLHAV8DPJR3vdW
-Christone "Kingfish" Ingram~5jMGnqJkgPaiJzwy5bOcYX
-Christopher~3zDRCqOhJXJfS2YWOEwGMC
-Chrisye~2NteKKMj3takKR3ABTd279
-Chromeo~2mV8aJphiSHYJf43DxL7Gt
-Chronixx~2oZcMYiKpjaA2Et5mU3RPP
-Chuck Berry~293zczrfYafIItmnmM3coR
-Cindy Lee~0TZExq5Dma8hecEIAKwQYA
-Clannad~0BkAYxgwF9VQiid4wI07yJ
-Clara Luciani~2oVrruuEI0Dr2I4NvLtQS0
-Cocteau Twins~5Wabl1lPdNOeIn0SQ5A1mp
-Colapesce~2KX2VLr3Eu6sn6EtxzCtvf
-Cold Chisel~1VcbchGlIfo3Gylxc3F076
-Compay Segundo~2wpr4ILskkRzPBGodmbMs1
-Conan Osiris~4oYolWgvQmCnjrvVNTymlf
-Confetti's~0QqL7lw3m7HXa7OMyyCxil
-Confidence Man~0RwXnFrEoI8tltFvYpJgP6
-Cornelis Vreeswijk~5B38ZGYpd0msq1LKOyz2r9
-Cornelius~2vJObElaIZWYDLpiXiJMo9
-Cosmo~09LxneoTmRpuN3Jp8Ut4EX
-Courtney Barnett~4OOlG5eBXSkSAAEeKjJb5Y
-Cream~74oJ4qxwOZvX6oSsu1DGnw
-Creepy Nuts~0pWR7TsFhvSCnbmHDjWgrE
-Cris Mj~1Yj5Xey7kTwvZla8sqdsdE
-Crush~6aLdhHUqgdKE86xbtNmY8g
-Cui Jian~1cUYiXxia1CUsYP51gsDeh
-Cut Copy~4EENT7N7rCBwrddM3s0vFS
-Czesław Niemen~6VDUKPL50LjK2upB0R3SXE
-Cécile McLorin Salvant~6PkSULcbxFKkxdgrmPGAvn
-D'Angelo~336vr2M3Va0FjyvB55lJEd
-D-A-D~2I6gQ8HicF6er2NgjfkwGd
-DAF~4KtyUYo9zaM9YggIVc7uxx
-DIR EN GREY~2chIKEHttAraQMIqha1XKg,3kNqzLmW33fQIfmZ1OfqMA
-DJ Lag~1svX5cMlY22N60RxwzeJNO
-DJ Maphorisa~0mMqD2uqwvCjFvlzo6ayGi
-Daft Punk~4tZwfgrHOc3mvqYlEYSvVi
-Dagny~6Paz0vXJJ9bCPf0fEm3qzg
-Daler Mehndi~6wa1AsxB9oJP7lwNSmbcYx
-Damian Marley~3QJzdZJYIAcoET1GcfpNGi
-Damso~2UwqpfQtNuhBwviIC0f2ie
-Daniel Caesar~20wkVLutqVOYrc0kxFs7rA
-Danny Ocean~5H1nN1SzW0qNeUEZvuXjAj
-Daria Zawiałow~0tdKRrbItnLj40yUFi23jx
-Darkthrone~7kWnE981vITXDnAD2cZmCV
-Dave~6Ip8FS7vWT1uKkJSweANQK
-David Bowie~0oSGxfWSnnOXhD2fKuz2Gy
-David Guetta~1Cs0zKBU1kc0i8ypK3B9ai
-Davido~0Y3agQaa6g2r0YmHPOO9rh
-Davina Michelle~6OG9fZ1LKXyL0hShRmmnq1
-Dawid Podsiadło~6EB8VE9f7Ut6NOgviN6gDW
-Daymé Arocena~6LcWO77VeIUPqNY22N3fI0
-Daði Freyr~3Hb64DQZIhDCgyHKrzBXOL
-De Staat~4rZJKub3qA5t1yYcT3qmm4
-Dead Kennedys~30U8fYtiNpeA5KH6H87QUV
-DeadSquad~2By8ec9DQOnN2aiiFyrQ82
-Delorean~4llqCChMq4zPzCB84OrTck
-Denise Chaila~2VjvDoPMZvWItuivXdoe5Y
-Denny Caknan~3Gr3opnAGpJiTowsTyJFWG
-Depeche Mode~762310PdDnwsDxAQxzQkfX
-Dermot Kennedy~5KNNVgR6LBIABRIomyCwKJ
-Desmond Dekker~1FcB6xMihhP9Hb6AdGVbWe
-Desorden Público~0kyQwKHCZnKE7kTXkxXjrB
-Despina Vandi~4aJpTCLUTPTeXfn3c9r9F0
-Dezerter~4qvXg7WxzF9JImuoRt3yGl
-Diana Krall~5z1VAFwT35EVvCp1XlZZuL
-Die Antwoord~6urkHDoIVO1WO8vNIwcJmM
-Die Fantastischen Vier~748dDObrUoBetes0pLj788
-Die Nerven~7rdm7IB4LaHSy1PvRzXnmc
-Diljit Dosanjh~2FKWNmZWDBZR4dE5KX4plR
-Dillom~4cJD9t5QBFTUQcd3xfbOb2
-Dima Bilan~19rplJ3Uh67C1fNAwq7ohw
-Dimitri from Paris~5Il27M5JXuQLgwDgVrQMgo
-Dimmu Borgir~6e8ISIsI7UQZPyEorefAhK
-Dina El Wedidi~4dejJ4Gg0YVjWRUdfpF3yA
-Dina Páucar~7s3YtWmP1OMVh8dDsNl5XZ
-Dina Ögon~55Juru3AZOT8GrCxOaV3EI
-Diodato~2QWrpLRDeBD1NwWAsytBRi
-Diogo Piçarra~3tOS3iTJSHwowFPRdR4Wsf
-Diomedes Díaz~66NweiA3nU84k1S3SZdTSG
-Disclosure~5kEMsZhrbCQcl5Zzv0VIpY,6nS5roXSAGhTGr34W6n7Et
-Dizzee Rascal~0gusqTJKxtU1UTmNRMHZcv
-Django Reinhardt~5Z1XZyEFY0dewG8faEIiEx
-Djonga~204IwDdaHE4ymGk9Kya2pY
-Doechii~4E2rKHVDssGJm2SCDOMMJB
-Dolly Parton~32vWCbZh0xZ4o9gkz4PsEU
-Dom Dolla~205i7E8fNVfojowcQSfK9m
-Don Bigg~4h4gnapBHEWZMVzjeZ2Ywl
-Donna Summer~2eogQKWWoohI3BSnoG7E2U
-Donovan~6vLlQYujOujIrm7zAKzEdG
-Dorian~05HkJZWoc5vqKeHVIZF2s0
-Dr. Peacock~4RbUYWWjEBb4umwqakOEd3
-Dragon~622HMYOaiqowUmcd5t3b7t
-Drake~3TVXtAsR1Inumwj472S9r4
-Drangsal~16rfiZrUbpoIJKqvJjbOk1
-Drexciya~3KcV1kKG7Y0Gq7xPAGVjkZ
-Dry Cleaning~7DlD7rLG9MKuvXtTeACzkO
-Dua Lipa~6M2wZ9GZgrQXHCFfjv46we
-Duki~1bAftSH8umNcGZ0uyV7LMg
-Dungen~5d7hcYqz8bVY6Kt3bhjd3d
-Dusty Springfield~5zaXYwewAXedKNCff45U5l
-ECHT!~5QVpBddRLx04sLx4pwsiei
-Ebi~3pI1XXzzKOYdYCLWurc2Ky
-Ebo Taylor~2gR0iQTVBPHDKiNn1Kq8HI
-Ed Sheeran~6eUKZXaKkcviH0Ku9w2n3V
-Edis~1AM52XHXnWAEqnQwpxTLWm
-Eduard Artemyev~0MiJVAtMX8g494r2i1FDwm
-Edwin Rosen~1r93D0anfnfL4M7tYTce0J
-Eefje de Visser~33KABng8GO42ojFJVcABxQ
-Efek Rumah Kaca~3uSvD31crYEsBLuiAFD02b
-Efterklang~3DL71JYSG6VREkmLSzfWhU
-Ehab Tawfik~7AuBGlcUaHok37yr6u963C
-Einár~0kKygNaCQjqVLrImIftRDJ
-El Guincho~1oMiDFyAgmIzw9ZBQYHOJI
-El Mató a un Policía Motorizado~5rLsN2LxYaEPLa1N7I2mPB
-El Taiger~4PFgfReja3r59JaekHpeuf
-El Tri~3HgZDevp7GspkLUAa5cKne
-ElGrandeToto~4BFLElxtBEdsdwGA1kHTsx
-Electric Callboy~1WNoKxsp715jez1Td4vthc
-Elena Rose~0zO8yNnw5GQgutcIyXfGBY
-Elis Regina~0yFvXd36g5sNKYDi0Kkvl8
-Elisa~2ARH58Hit3yC6ziGdhma23,4OHjjyG5kNKmDDXeepRR4i
-Elissa~68rvMwPL0yMbYR5cv0pzCR
-Ellen Allien~5lsC3H1vh9YSRQckyGv0Up
-Elodie~7GgpsUpkj3olseoaTY7TEY
-Elvis Presley~43ZHCT0cAZBISjO8DG9PnE
-Elvy Sukaesih~0yXW1N9QI9cp5Lw2Wdle8Q
-Emicida~2d9LRvQJnAXRijqIJDDs2K
-Emilíana Torrini~08j69Ndyx1P7RLO3Janb5P
-Emperor~6jPWrSmxOd9mj7Xaj4EP2Y
-Ennio Morricone~1nIUhcKHnK6iyumRyoV68C
-Enrico Rava~0NLlZlYs28ClkYXasvqmjy
-Enrique Morente~4rJk8GmrNf1g07EsuoZSzJ
-Enslaved~2HmtB6wVRRi3z0JwZHtkiD
-Entombed~2pnezMcaiTHfGmgmGQjLsB
-Enya~6uothxMWeLWIhsGeF7cyo4
-Epica~5HA5aLY3jJV7eimXWkRBBp
-Epik High~5snNHNlYT2UrtZo5HCJkiw
-Erika de Casier~1nIJEqPyIj5qutlgWNmQB0
-Erkin Koray~4o3Nv2BAyoZkyGaRXv4rT3
-Eruca Sativa~2RPNbhguRnI9uqahGYcUc6
-Esbjörn Svensson Trio~3HJzLaMbS0jMabxS3wttGk
-Eskorbuto~3AXQ8iTveAp1uA5NlbK8qb
-Esther Ofarim~0G8JL8AMaRc50OwZz7YsFE
-Estopa~5ZqnEfVdEGmoPxtELhN7ai
-Eva Ayllón~6AQFORISOneOZkh6r1sGS2
-Extremoduro~3bgsNtcf5d5h9jbQbohfBK
-Eyal Golan~54jZWpivOTllo1afYNSx5U
-Ezhel~6LnJKrtFnTEGdbWQ2riWCL
-FACE~2z20q6EEfm6w6PiIKsgtb3
-Fabri Fibra~7u710e44HW3K7A5eTnRqHC
-Fabrizio De André~19HiWVd2g0XyJstBsbW2Qm
-Fairport Convention~2LIdnZDzySb04oH40be1fR
-Falco~0hLd40hVpRDGENe4KGZLnW
-Fantastic Negrito~5QXLMdpKeByOo5ypH9gT13
-Farhad Mehrad~5dOnuILcq3uFLKaBMIFokr
-Fat Freddy's Drop~32lo0J8u6KZJTwBOIBrdYS
-Fatoumata Diawara~4G5ZJny3HvX6Il7eHVfnNC
-Faust~4yBBNmdvVaoPEnr2lt14q7
-Faye Wong~3df3XLKuqTQ6iOSmi0K3Wp
-Feid~2LRoIwlKmHjgvigdNGBHNo
-Fela Kuti~5CG9X521RDFWCuAhlo6QoR
-Felipe Peláez~6dexNK5MjEL8UvmA5MjSgg
-Ferdi Tayfur~6WLkcqDXHgfe80TNMH1C5z
-Ferry Corsten~2ohlvFf9PBsDELdRstPtlP
-Feu! Chatterton~538TfjnJpRXI80MHYWfKlo
-Fever Ray~3INenpUUC3MueDs5ShbWZi,5hE6NCoobhyEu6TRSbjOJY
-Firewind~70I9vE7YTwKmelfEplXc5r
-First Aid Kit~21egYD1eInY6bGFcniCRT1
-Fleet Foxes~4EVpmkEwrLYEg6jIsiPMIb
-FloyyMenor~7CvTknweLr9feJtRGrpDBy
-Flume~6nxWCVXbOlEVRexSbLsTer
-Flunk~1Tz1kM5vFyBpzD22fHW609
-Flying Lotus~29XOeO6KIWxGthejQqn793
-Foals~6FQqZYVfTNQ1pCqfkwVFEa
-Focalistic~2GJMSZ7M3D0KyyKRhYgWju
-Focus~0ifzzRKdmtgaHy9cfnnyCR
-Fontaines D.C.~3SXwqSqAoBz9WCI9PDQzY6
-Four Tet~0KaEJ43f2yXojdnZkCsz2y,1TIbqr0x8HoKzKBNtNN8wf,3IClDoHNFHx3lYOjGlDh2v,4HcUiDJk4PN2Ac2b1ZJT3E,5ZzXaAuivVXuQaHCaRuxlD,7Eu1txygG6nJttLHbZdQOh,7nwdEDnfgNpPhWQCXX3KSx
-France Gall~22HVxZPA6UhBp8wahxDA6I
-Francesco De Gregori~16FJYC4FqKhZXiXIzMI4ul
-Francisca Valenzuela~2piHiUbXwUNNIvYyIOIUKt
-Frank Ocean~2h93pZq0e7k5yf4dywlkpM
-Frankie Knuckles~63yl9nDNrHpiAYGlNJxxjc
-Françoise Hardy~7x3f7c0fBanNlQwpx1255g
-Fred again..~4oLeXFyACqeem2VImYeBFe
-Frenna~6m1LYS5NQonxjOcQFPQOb5
-Freshlyground~7AcV1lk8Zrgo1691PDWEle
-Front 242~2tyMOS8xKREgpEwHnLc6EX
-Froukje~0uBVyPbLZRDNEBiA4fZUlp
-Fruko y Sus Tesos~5aAlzehdUM14I4ppq24Xob
-Fujii Kaze~6bDWAcdtVR3WHz2xtiIPUi
-Future~1RyvyyTE3xzB2ZywiAwp0i,7FAnawAJI7lHt4s1Ohde8w
-Fuyumi Sakamoto~55j8oSKnH8ni3P2FaNUwjP
-G.E.M.~7aRC4L63dBn3CiLDuWaLSI
-GAI~37EUUUGKMLP6KSKrN9q39m
-GDRN~1FvIWbYLm8dBezbdjucrZb
-Gang Of Four~3AmWjMXXtBJOmNGpUFSOAl
-Gang of Youths~142YBUGmLWCJigFLzgguf8
-Gangway~6YVY310fjfUzKi8hiqR7iK
-Gary Clark Jr.~01aC2ikO4Xgb2LUpf9JfKp
-Gasolin'~0e7UgnX6ObqqX5EcMeuA0E
-Gaye Su Akyol~0VsS7WKuNEsKGNIWuiwSyZ
-Gazapizm~2boacFGRX1WIo7NFS8B0F2
-Gazebo~1Tzu45aHnn0Xz4msfhHRW1
-Gazo~5gqmbbfjcikQBzPB5Hv13I
-Gazzelle~7KFOc3T4Xo8DVZt4PWw2qN
-Geese~0WCo84qtCKfbyIf1lqQWB4
-Gemitaiz~4upwdFMlZBmQ68jP9jPzjK
-Genesis~3CkvROUTQ6nRi9yQOcsB50
-Genesis Owusu~1HvH97rzvCH6lfnLlgyfke
-Gente De Zona~2cy1zPcrFcXAJTP0APWewL
-Geolier~27LlKWxS3KXW7RRAxN5S8s
-Georges Brassens~5UWyW1PcEM8coxeqg3RIHr
-Gepe~1fHGzTSloWCtrlKfbLNVhM
-Gesaffelstein~3hteYQFiMFbJY7wS0xDymP
-Ghali~3egWSWp7Y4FyCKIyvXbw7L
-Ghost~1Qp56T7n950O3EGMsSl81D
-Gian Marco~2gDqGAadPIPiA7LtmNn74g
-Giannis Parios~0VdiPeofFxgXJGHHaEC8wy,6269Im2Jeu5eS4729GuGwx
-Gilberto Gil~7oEkUINVIj1Nr3Wnj8tzqr
-Gilda~6Q6qTNC2rAegcR5QjzcRgE
-Gilli~2KbikmQKGiUPR2ARs1h0sq
-Gillian Welch~2H5elA2mJKrHmqkN9GSfkz
-Girl in Red~3uwAm6vQy7kWPS2bciKWx9
-Girls In Airports~6rmNdcuNwzokE2TQaI0ubr
-Girls' Generation~0Sadg1vgvaPqGTOjxu0N6c
-Gisela João~6PHEevniO76JNRqHLVXWX5
-Glockenwise~0jL5iQmyh5HsvMWUnBZ7yW
-Gloria Gaynor~6V6WCgi7waF55bJmylC4H5
-Gojira~0GDGKpJFhVpcjIGF8N6Ewt
-Golden Earring~1iTlOqIrZy8DlvCPJY2sjS
-Goldie~2SYqJ3uDLLXZNyZdLKBy4M
-Gong~47yvARr7dCOKqvjDVwfbf3,6XMrXO7Tr6Y9iWpKeoDyxU
-Googoosh~07L6XZ7QaTsZLP8jwLoFgY
-Gordon Lightfoot~23rleGXVOVVgTk3xgtmfE4
-Green Day~7oPftvlwr6VrsViSDV7fJY
-Gregory Isaacs~6QHu71f8LLeT8n0GzfbYFc
-Grimes~053q0ukIDRgzwTr4vNSwab
-Grupo 5~0l8RtvcBMjeOqfgRSVo2d6
-Grupo Cañaveral De Humberto Pabón~48zixAu4wMDZwpVbOenDU7
-Grupo Niche~1zng9JZpblpk48IPceRWs8
-Guayacán Orquesta~2pZ81eCkqxemIjqqfE1fhE
-Gucci Mane~13y7CgLHjMVRMDqxdx0Xdo
-Gurriers~0bPAi2zCrxUrPBREWdetZ5
-Guru Randhawa~5rQoBDKFnd1n6BkdbgVaRL
-GusGus~5sL9uDMwceYHPknnCLAAwJ
-Gusttavo Lima~7MiDcPa6UiV3In7lIM71IN
-Guè~7F2utINZ6tSokSiZTQBE27
-H.E.R.~3Y7RZ31TRPVadSFVy1o8os
-HATARI~3yX8kCojnUAJJ1eWGZT38j
-HYUKOH~57okaLdCtv3nVBSn5otJkp
-Hadag Nahash~78u2puZeKJRYIfNHkx2Jdh
-Hadise~0wCKNMsqYasJBFVagjay49
-Haftbefehl~6ynopZPMBXcIGBI9M02Un5
-Hailu Mergia~0rsN9DKQhTCvkgbByOOBIm
-Hajja Hamdaouia~14N2SQ8AgV0ORdkE4zDwwk,18cmBeF0FNrAWYE9nmrdpl
-Hakim~1xCRJ0XrcQKEkjk50ILWbt
-Hamo Bika~054D7n62qxjhkfcBZhdRSI
-Hamza~5gs4Sm2WQUkcGeikMcVHbh
-Hania Rani~14YzutUdMwS9yTnI0IFBaD
-Hanumankind~4nVa6XlBFlIkF6msW57PHp
-Happy Asmara~1MkxiXtweBbWGY6WFWdiMx
-Happy End~5cE4zmLUDdmvlYp8TP1YRn
-Happysad~4NkE5k5xSRm6eVE7vMhqD6
-Hardwell~6BrvowZBreEkXzJQMpL174
-Hariprasad Chaurasia~7CozfB3IEACZpAelpwkUon
-Haris Alexiou~4cgCxnsmy9kDcl3oA2BYRY
-Harmonia~0tHDVpPzMs1JqKTAuGQkQR
-Harry Styles~6KImCVD70vtIoJWnq6nGn3
-Hatim Ammor~32CwjdHMHSpEkC3UAyIwPp
-Haviah Mighty~3UROQ34SGxV7h71Z3Gqp8u
-Hayedeh~5b1CDxqOGnXr5M1DUn2XQh
-Heaven Shall Burn~4sy5qWfwUwpGYBnCKnwfcW
-Heize~5dCvSnVduaFleCnyy98JMo
-Helena Paparizou~7D7k550IB6EszWmzVVCJSK
-Helene Fischer~7MzHPIXAqIOCnvK0sVY72W
-Helloween~4pQN0GB0fNEEOfQCaWotsY
-Herbie Hancock~2ZvrvbQNrHKwjT7qfGFFUW
-Hernan Cattaneo~4mpJaw5y17CIN08qqe8EfB
-Hetty Koes Endang~5EITOMadvjqpslJ4Y5j5z6
-Hiatus Kaiyote~43JlwunhXm1oqdKyOa2Z9Y
-Hibari Misora~1m5pMY5blqJwdxJ7vqQtuN
-Hichkas~2X90kCLyxyPeJ5nynJGbvT
-Highasakite~5awQWdBpLqN2KFVRN8w56T
-Higher Brothers~07ZhipyrvoyNoJejeyM0PQ
-Hikaru Utada~3cOksS0L23DEPJd3JwMuVs,7lbSsjYACZHn1MSDXPxNF2
-Hilltop Hoods~7dlqUnjoF2U2DkNDMhcgG4
-Hindi Zahra~6QncudMSOiKxYRIKRDks6S
-Hindia~51kyrUsAVqUBcoDEMFkX12
-Hinds~4piFCokRN13muTud5Y2lhz
-Hiromi~7DeuppKQdCVhuWrzzCBBpc
-Hiroshi Yoshimura~1DGpHnPOpMYY780hcQHmPB
-Ho3ein~5vVveQB8n4kETe67waTS3t
-Homayoun Shajarian~5Uj3HYkiz1cn32IPHMqhOy
-Honey Dijon~0XfQBWgzisaS9ltDV9bXAS
-Hossein Alizadeh~129o0b0q8hAgjrd7jDrbhP
-Hot Chip~37uLId6Z5ZXCx19vuruvv5
-Howie Lee~5y2TmxjZITDjLsfUxjlkcD
-Howlin' Wolf~0Wxy5Qka8BN9crcFkiAxSR
-Hozier~2FXC3k01G6Gw61bmprjgqS
-Hua Chenyu~7v7bP8NfcMYh4sDADEAy6Z
-Hugh Masekela~1b3F5FI7TX4IWTNA4P1kWp
-Husky~2nAUHbKI7TZShUwFpk6G08
-Héroes Del Silencio~3qAPxVwIQRBuz5ImPUxpZT
-IAM~56Q6weEROZ1RsVrTak8Bm7
-IDLES~75mafsNqNE1WSEVxIKuY5C
-INXS~1eClJfHLoDI4rZe5HxzBFv
-IU~3HqSLMAZ3g3d5poNaI7GOU
-IZA~3zgnrYIltMkgeejmvMCnes
-Ibeyi~5Q8NEHGX70m1kkojbtm8wa
-Ibrahim Maalouf~0NSO0g40h9CTj13hKPskeb
-Iceage~03hlOXqRyyXO3ectp3eEbU
-Icehouse~3IUisqn0mluZR0LITs8Sqk
-Ichiko Aoba~6ignRjbPmLvKdtMLj9a5Xs
-Icona Pop~1VBflYyxBhnDc9uVib98rw
-Idan Raichel~5EBnQEKoaiAk37Q7cfGrE1
-Igorrr~2p2uE4i92Dn4DkThfoKIB9
-Ihsan Al Mounzer~4ibaLZeQMMlBK2RfwfRp7w
-Imelda May~6AnjHMqEAps8VJdHU8RykH
-In Flames~57ylwQTnFnIhJh4nu4rxCs
-Indian Ocean~0Xbdgzdm7k9BJ5gUgmAkpy
-Indila~0FEJqmeLRzsXj8hgcZaAyB
-Infected Mushroom~6S2tas4z6DyIklBajDqJxI
-Inhaler~6lyMYewq2SuTFIXgiv7OxH
-Inti-Illimani~4cCVNFShP38zaKGuo8QSMN
-Iron Maiden~6mdiAmATAx73kdxrNrnlao
-Islandman~3So3vlAfrEh2FbpvG7sxO4
-Ismaël Lô~4EBRPnSYtrfmwptEMOSCV8
-Isolation Berlin~37vi8sUkMSg3L9BTaMZRrv
-Israel Fernández~1Ix5ads4niaRP9TnT08gqI
-Ivri Lider~1L8QE7iUTf9330wcKxnieK
-Izal~2hazSY4Ef3aB9ATXW7F5w3
-J Balvin~1vyhD5VmyZ7KMfW5gqLgo5
-J. Cole~6l3HvQ5sa6mXTsMTB19rO5
-JFDR~5Lg2eWJA2ZmMnZszOYPMCJ
-JID~6U3ybJ9UHNKEdsH7ktGBZ7
-JME~4IZLJdhHCqAvT4pjn8TLH5
-Jacques Brel~4RN2vlFWepLa46qQIU2PHs
-Jacques Greene~0ygIgsjUzKivFgxgjQ9iV9
-Jada~2pobDPwk9fuzujz5YKKAVB
-James Blake~53KwLdlmrlCelAZMaLVZqU
-James Brown~7GaxyUddsPok8BuhxN6OUW
-Jamie xx~7A0awCXkE1FtSU8B0qwOJQ
-Jan Garbarek~7MEyCD4G0Zl6kmikEAZsym
-Jan Johansson~6DEfX2tZzx9iANmaErvLGf
-Jane Remover~2rLGlNI6htigNxx172qxLu
-Javiera Mena~6c0qylj1D1gqcUUN2P8Ofp
-Jay Park~4XDi67ZENZcbfKnvMnTYsI,560V34VwvDbDGdMMTCkXhF
-Jean-Luc Ponty~3SInttLnvf5G4Aa95aAYPr
-Jean-Michel Jarre~5MhLmv7GgyjbxGqiIGasvT
-Jeff Mills~2eIDAcLKnWc4D350YyzvgS
-Jeff Rosenstock~0wNZvrIMNUCs24G0wFg2D6
-Jefferson Airplane~2qFr8w5sWUITRlzZ9kZotF
-Jenny Hval~5eerVxtb9lY9p6D7m89Bs7
-Jere Klein~35oGZihZclGoTVuICPXRP9
-Jeremy Loops~0Dct2Gu0qEbgGRjfaxew8g
-Jessie Reyez~3KedxarmBCyFBevnqQHy3P
-Jethro Tull~6w6z8m4WXX7Tub4Rb6Lu7R
-Joan Baez~1EevBGfUh3RSQSGpluxgBm
-Joe Arroyo~7BFnoFhJjLWcsqmN3Hizqg
-Joe Bonamassa~2SNzxY1OsSCHBLVi77mpPQ
-John Coltrane~2hGh5VOeeqimQFxqXvfCUf
-John Francis Flynn~6Fk7AKTOKr4iB3Xth93KHX
-John Summit~7kNqXtgeIwFtelmRjWv205
-Johnny Cash~6kACVPfCOnqzgfEF5ryl0x
-Johnny Clegg~7idPv1alc0mcEhEsKlMV2O
-Jon Hopkins~7yxi31szvlbwvKq9dYOmFI
-Joni Mitchell~5hW4L92KnC6dX9t7tYM4Ve
-Joost~6s5ubAp65wXoTZefE01RNR
-Jorge & Mateus~1elUiq4X7pxej6FRlrEzjM
-Jorge Ben Jor~5JYtpnUKxAzXfHEYpOeeit
-Joris Voorn~4jGpKAmwvU263l0tUh4xKU
-Jorja Smith~1CoZyIx7UvdxT5c8UkMzHd
-José Alfredo Jiménez~2T06whb4s6UiufL1j5Qtz9
-José González~6xrCU6zdcSTsG2hLrojpmI
-Joy Division~432R46LaYsJZV2Gmc4jUV5
-Joy Orbison~0aIpJqqTLf683ojWREc5lg
-João Gilberto~77ZUbcdoU5KCPHNUl8bgQy
-Juan Gabriel~2MRBDr0crHWE5JwPceFncq
-Juana Molina~76hliHkgP5eIbVqLT7NmQ3
-Juanes~0UWZUmn7sybxMCqrw9tGa7
-Judas Priest~2tRsMl4eGxwoNabM08Dm4I
-Jul~3IW7ScrzXmPvZhB27hmfgy
-Julieta Venegas~2QWIScpFDNxmS6ZEMIUvgm
-Juliette Armanet~61CPKXT0bcKj8MKTNTMOXa
-Julio Iglesias~4etuCZVdP8yiNPn4xf0ie5
-Junior H~7Gi6gjaWy3DxyilpF1a8Is
-Justice~1gR0gsQYfi6joyO1dlp76N
-Justin Bieber~1uNFoZAHBGtllmzznpCI3s
-Jão~59FrDXDVJz0EKqYg39dnT2
-Jónsi~3khg8RDB6nMuw34w1IHS6Y
-K. Frimpong~2LDOr6fxXh2JPduLAHzztr
-KAROL G~790FomKkXshlbRYZFtlgla
-Kabaka Pyramid~10p1CDVyRIkR2ybAu7SbVH
-Kabza De Small~1bNjWBFWsAAzZSR59lRdpR
-Kacey Musgraves~70kkdajctXSbqSMJbQO424
-Kae Tempest~1O3wYcUD08X9yb6J3xaw5M,1YcprGtF13BYCZQK9jYPEw
-Kalben~4sldxVDeyb0J8OMoYApqfV
-Kaleo~7jdFEYD2LTYjfwxOdlVjmc
-Kamasi Washington~6HQYnRM4OzToCYPpVBInuU
-Karan Aujla~6DARBhWbfcS9E4yJzcliqQ
-Kardinal Offishall~0f6Qq2RzTrQuT3bSJXJUQB,2fdHu3PmeJhUwSGdxrFvQb,5P2rwRBgIN450RaJxdjYdA
-Karin Krog~28TWIpfM0tJzuNBWeUvTvt
-Kasbo~1ikID9RZZMvkuBGDWrqajq
-Kashmir~2MB2FfSmXBvPhsvvMLwDqJ
-Kaskade~6TQj5BFPooTa08A7pk8AQ1
-Kasta~7C9GAYo8fgm7BlTGWbazeJ
-Kaveret~0dGKw8iwOZyLXwkFepnQfd
-Kavinsky~0UF7XLthtbSF2Eur7559oV
-Kayah~2v295z585SM68pluEKXKSM
-Kayhan Kalhor~5sarhkyrBmQFnOJe2HrMBH
-Kaytranada~6qgnBH6iDM91ipVXv28OMu
-Kedr Livanskiy~7deuX0YejjlcB4uLcdgEDW
-Kehlani~0cGUm45nv7Z6M6qdXYQGTX
-Keisuke Yamauchi~4H8buAWHHeaK1J8cMWlrxf
-Kendrick Lamar~2YZyLoL8N0Wb9xBt1NhZWg
-Kenia OS~31VFEohvhOUKrtAONEBhMG
-Kenshi Yonezu~1snhtMLeb2DYoMOcVbb8iB,6ptdMFoqgQZRoccAYK9Opd
-Kensington~5hHcAWKNV84BEbkRnbQ6A7
-Kesi~2d7AMvzFwh5wUTuqQl3BAE
-Kettama~3an9rnsXKPCAMlZgH4A0n4
-Kevin Kaarl~6OBGbSaBUvQtk9wpQfDbOE
-Khun Narin~63zawOgIPFW8J6QTTJiRX1
-KiDi~14PimM6ohO2gYftuwTam9V
-Kimbra~6hk7Yq1DU9QcCCrz9uc0Ti
-King Crimson~7M1FPw29m5FbicYzS2xdpi
-King Diamond~5i0ph60TnwTlIGrOZAmcZa
-King Gizzard & The Lizard Wizard~6XYvaoDGE0VmRt83Jss9Sn
-King Gnu~6wxfx1yhyqjCPYwwxJktR2
-King Tubby~1AMMMSq3rJdZtFGnBXEkz7
-Kings of Convenience~41AbNVba2ccpmcc9QtOJE7
-Kino~2jkl2xJVm71azWAgZKyf42
-Kinoko Teikoku~61H9d7hbIfFNxJJQmIL9AJ
-Kishore Kumar~0GF4shudTAFv8ak9eWdd4Y
-Kiyoshi Hikawa~4ga8lGWWzgmXpWf9wRFmRR
-Klangkarussell~041iTeoMIwXMlShuQPIVKo
-Klinik~2KczmhlmHUuDVVtkXJjgAc
-Kneecap~1ZVACPeq7ccGCoUXwtafUU
-Knocked Loose~4qrHkx5cgWIslciLXUMrYw
-Kodaline~4BxCuXFJrSWGi1KHcVqaU4
-Koes Plus~01qO0VcjpvkpAyrnYuz4bu
-Koffee~1gWjcmBsveEYMxOZ0VRi32
-Kokoroko~3u9rbdcmA6CxjxOAkjaeFr
-Konstantinos Argiros~5YquORfLTx6nWMlBzJstx7
-Kortatu~2bSQxEqvD23Y4W6ztHaann
-Kourosh Yaghmaei~6hKJvRsiSIyjIBv9usxkhh
-Kraftklub~0MZ55DwuMQ1B2TXq9lcrE4
-Kraftwerk~0dmPX6ovclgOy8WWJaFEUU
-Kraken~02OR1V0L1ODy7dDlBLTOvx
-Kreator~3BM0EaYmkKWuPmmHFUTQHv
-Krisiun~3pzAW9xs16rX8fukH8wV6N
-Kult~3QrpmDKMmvcSUTHH8xED93
-Kwesi Arthur~52iM1kP5BpnLypZ0VtrpyY
-Kwiat Jabłoni~53l3yjX8ITilPIlCRsVKEB
-Kygo~23fqKkggKUBHNkbKtXEls4
-Kölsch~2D9Oe8R9UhbMvFAsMJpXj0
-L'Impératrice~4PwlsrN0t5mLN0C827cbEU
-L.A.B.~3eAOH2az3fQIfX2UAw0FfC
-LE SSERAFIM~4SpbR6yFEvexJuaBpgAU5p
-LIBERATO~4X89u81dkCXBSGo8i2DhMW
-LOUDNESS~2bjzKs28cL5EVKB0xqUGuJ
-LTJ Bukem~5Wfn5sc1w3DhMTpU7oPJZL
-La Femme~5VTWoYYizcOY3uIKnxeCGI
-La Niña~7F0wzg6BIXNOSrh8ixhobj
-La Polla Records~3vHlZN6pTa2zOl2eVxiEdJ
-La Roux~3K2zB87GZv1krx031en5VA
-Ladipoe~379IT6Szv0zgnw4xrdu4mu
-Lady Donli~5joHzVrVQzu41KFBlZQDvG
-Lady Gaga~1HY2Jd0NmPuamShAr6KMms
-Lady Pank~0PkkQfDUJZuR2PcQ6uEV8j
-Laid Back~2OLmN3LLWtLF7zerL4VdaX
-Laila Biali~6ioJTe2wSpFulE39iP818I
-Lainey Wilson~6tPHARSq45lQ8BSALCfkFC
-Lalalar~6CWQ7KWveleaeFagKCz26T
-Lamp~0rFHElzeddB9ymDjgpBENX
-Lamyai Haithongkham~0gLhW7O2Pli8a8EPtSrAFO
-Lana Del Rey~00FQb4jTyendYWaN8pK0wa
-Landmvrks~6G43CiunIxMwb2tQ12vNP6
-Lankum~2zPm4XzwKuPidtfKh92H2Z
-Lars Danielsson~7c9O0hfRy2u32JVcWhoope
-Lars Gullin~4gquwMHteaMQ0ZQOMj9CsI
-Lata Mangeshkar~61JrslREXq98hurYL2hYoc
-Laufey~7gW0r5CkdEUMm42w9XpyZO
-Laura Marling~7B2edU3Q7btJoNsoHCNohM
-Laurent Bardainne~077jd0crcXmExS5nOSDhQw
-Laurent Garnier~3y1SoTOdrmRNTBVph5T0VZ
-Lay Zhang~4o7tWrzQOqarDtTMWD2HV9
-Le Orme~45Utoxop3UFq0Qg9YFLhx0
-Lee "Scratch" Perry~1TsG4AumsMt1Tcq2nHpov9
-Legião Urbana~6tw6EpC9RgmSRZiZg0n22t
-Lena Platonos~0sCJq0aWIAWwGsNujLLnYV
-Leon Bridges~3qnGvpP8Yth1AqSBMqON5x
-Leonard Cohen~5l8VQNuIg0turYE1VtM9zV
-Leslie Shaw~3bAPo06XsUX6fo8iHYUqH7
-Leszek Możdżer~4iJve8QGQMl0PpIDmRG73G
-Lexie Liu~6fs2or0cKLEM2xohWq8SoX
-Li Ronghao~0rTP0x4vRFSDbhtqcCqc8K
-Li Yuchun~02VPWD8AZ7qSuug0dM4Hk1,1RCdJXuterywjpFXDOTyG1,3fltJDUjkXrpaKBTS485F6,40A5KZ8GbSHIhtTrVIyvKv
-Li Zhi~1fqb04dI9vaEcGDbIVrcib
-Libido~7J7btQloI9KSJg0o4e9Fno
-Lila Downs~3mXI2gpwWnNO9qbQG3n3EP
-Lindstrøm~2vTtjIqZ7hW0W15t1ApKTB
-Liniker~2O6q06oNcmOIPg1qidSU3C
-Liss~49relnvZqce65Sj3QiQAaI
-Little Big~0pnd3MP2rxAzljR9AqXUJB
-Little Jesus~5p1ARDx76hnOXoeigLIKit
-Little Richard~4xls23Ye9WR9yy3yYMpAMm
-Little Simz~6eXZu6O7nAUA5z6vLV8NKI
-Logic System~09Bje908BxQgm1haTuljC6
-Lola Flores~1ZcvF2meiXi5UPDJWxrKR5
-Lola Índigo~3bvfu2KAve4lPHrhEFDZna
-Lorde~163tK9Wjr9P9DmM0AVK7lm
-Lords of Acid~3O3qPC1hmSp7442HYefx5w
-Lorenzo Senni~7mKwhB3UiepqzM946jBOyi
-Los Amigos Invisibles~5x3mrCTZmkoTXURN7pWdGN
-Los Corraleros de Majagual~4gUlOT8yUtjFDWKlkEpLI4
-Los Jaivas~750f5Yoi20mYBe2EoVqWiT
-Los Planetas~0N1TIXCk9Q9JbEPXQDclEL
-Los Prisioneros~2mSHY8JOR0nRi3mtHqVa04
-Los Saicos~4HYB35YLMCRIzQobpWs5yv
-Los Tigres Del Norte~3hYtANQYrE6pd2PbtEyTIy
-Los Tres~4qXIYIWo6wRsN0lZxvgH6S
-Los Ángeles Azules~0ZCO8oVkMj897cKgFH7fRW
-Love of Lesbian~6VCoG3MG7ZKRxDjaYOvtrF
-Loyle Carner~4oDjh8wNW5vDHyFRrDYC4k
-Lucio Battisti~6wNwv7d4o89uOjkH2EZPvM
-Lucio Corsi~1rGpYQGiwKelukgqpI6xKx
-Lucio Dalla~25MkkfEousyfp2eyh38FUl
-Ludmilla~3CDoRporvSjdzTrm99a3gi
-Luis Alberto Spinetta~1MuQ2m2tg7naeRGAOxYZer
-Luis Miguel~2nszmSgqreHSdJA3zWPyrW
-Lukas Graham~25u4wHJWxCA9vO0CzxAbK7
-Lush~3ysp8GwsheDcBxP9q65lBg
-Luísa Sonza~4PzYKhC14sTJNEr0dzoo0d
-Lvbel C5~0V2oXYR7DtrZAEFeILRW2r
-Lykke Li~6oBm8HB0yfrIc9IHbxs6in
-M.I Abaga~0obuUG86gXYcMtRMNKaYKL
-M.anifest~1DHw3LmhwuCZUaHtMhMpGX
-M83~63MQldklfxkjYDoUE4Tppz
-MC Solaar~3nU8TSIICYDbUqRpJISTRE
-MEDUZA~0xRXCcSX89eobfrshSVdyu
-METZ~18TNVFTJ6WfeicsMRrdJHI
-MILLI~1eVPKI2R4NlX6P5FIuMXis
-Mabel Matiz~1dpqJqIuNqideTvmxBsSku
-Mac DeMarco~3Sz7ZnJQBIHsXLUSo0OQtM
-Madame~1vgQksyJ0IVz8y9XerEOy3
-Magma~5JeJHWfm2ZxNd09hrIf7Zb
-Mahmood~06nvjg4wBANK6DCHjqtPNd
-Mahmoud Ahmed~1QrSgIS6RU4dgNPxLQMoha
-Mahmut Orhan~3t8WiyalpvnB9AObcMufiE
-Majida El Roumi~1FcYCSOydUCgoauspPwypS
-Makaya McCraven~5FnpXrrMdJVZCK54oHWqUa
-Makoto Ozone~7Gv9weyLTeDrDjABqHnged
-Maluma~1r4hJ1h58CWwUQe3MxPuau
-Manal~7yK3vix9XmeNwPDmjGs78F
-Manos Hadjidakis~4epy8uB6icBmTU3VoMwVzG
-Marcin Wasilewski~2OR51iG3dgqkVJF42L8EZF
-Marco Mengoni~3xGlLcG9CUrs5MvFkSLOS5
-Marcos Valle~5I0EPnV9gwrZYTbScjnaOk
-Marcus & Martinus~3N4FiTxpPQRsrihmTMN349
-Marea~5EBH204cwRkvAWknwTAjCQ
-Marek Grechuta~0MGE7m2KV6Db6jOZFy93aD
-Maria Becerra~1DxLCyH42yaHKGK3cl5bvG
-Marina Satti~2W4apaxME2OLw8qqhZK7aJ
-Marina Sena~0nFdWpwl7h6fp3ADRyG14L
-Mariya Takeuchi~3WwGRA2o4Ux1RRMYaYDh7N
-Mark Forster~7qXzy6c5RWT0XlVQcOBIDG
-Marlon Williams~5ENM4Vw9brkpcN51HtC8ga
-Marracash~5AZuEF0feCXMkUCwQiQlW7
-Martial Solal~1gjen19mqMk6nP6TFOh7g2
-Martin Garrix~60d24wfXkVzDSfLS6hyCjZ
-Marvin Gaye~3koiLjNrgRTNbOwViDipeA
-Marwan Moussa~2BBnFUgIaLHqoRYPfshoPb
-Marwan Pablo~56chSp36PsMhpQvUn1kdR3
-Mary J. Blige~1XkoF8ryArs86LZvFOkbyr
-Marzieh~78j1lyp6JO4xzjQzsjKji6
-Marília Mendonça~1yR65psqiazQpeM79CcGh8
-Masabumi Kikuchi~2gCrpVDTPK6adCD1H4DAOO
-Mashina~7iE2GZiF0xVFzlA2E93m3g
-Mashina Vremeni~3OCZhm9zNElyNJNrwG9pC4
-Mashrou' Leila~2RIrl9cApI8HwM6aF4Jt5m
-Massive Attack~6FXMGgJwohJLUSr5nVlf9X
-Masters At Work~5Fkj0k7EPUhIsESSIEA9f1
-Mastodon~1Dvfqq39HxvCJ3GvfeIFuT
-Mata~0MIG6gMcQTSvFbKvUwK0id
-Matias Aguayo~7daexEpVdKDbvlUHZ2rWbe
-Matuê~5nP8x4uEFjAAmDzwOEc9b8
-Maurane~1bsGJW4NXgXaHzD2Lpk7if
-Max Cooper~0WSSKmoRbxqLf3MnXInQ2J
-Mayhem~0dR10i73opHXuRuLbgxltM
-Mc Livinho~7me0S5Z40qVWj3gzyK8aC3
-Mecano~5BMgsAFg8rZQc3tqs5BB8G
-Medikal~0pPz4oYqGp2Co2Sx7ORiYL
-Medina~7c7ZeiPKWHf2E1rsf1P4VF
-Megan Thee Stallion~181bsRPaVXVlUKXrxwZfHK
-Men I Trust~3zmfs9cQwzJl575W1ZYXeT
-Men Without Hats~34PLzyi7CdXUekiLHYyqXq
-Mercan Dede~1rwDpyhfCIGcutXf9kmLkY
-Mercedes Sosa~2HvyR5FsU37QMqVzIbGwl7
-Mercyful Fate~0W8edGiwAsv6HXF0Kyc2V9
-Meshuggah~3ggwAqZD3lyT2sbovlmfQY
-Metallica~2ye2Wgw4gimLv2eAKyk1NB
-Metric~1rCIEwPp5OnXW0ornlSsRl
-Metronomy~54QMjE4toDfiCryzYWCpXX
-Mew~6kDMoHTcBICPILP2aclPWZ
-Mgła~2hbkBlGBgvJkC3tpUn9w4C
-Michael Kiwanuka~0bzfPKdbXL5ezYW2z3UGQj
-Michel Petrucciani~13kHQ586h4Lm9iwVyS2b3K
-Micro TDH~1aWJsBQa67l72j1VT3D6Ow
-Midnight Oil~72KyoXzp0NOQij6OcmZUxk
-Midori Takada~3fuab64Hf1xiRGocX1sT1n
-Migos~6oMuImdp5ZcFhWP0ESe6mG
-Mikis Theodorakis~58EvYFzDGAQOmBpIOxujnj
-Miles Davis~0kbYTNQb4Pb1rPbbaF0pT4
-Milo J~19HM5j0ULGSmEoRcrSe5x3
-Mina~3HL1CyOnDLFJo1Rr8YBlKy
-Mind Enterprises~5pN1DJhPFDKso4OtC0QhnB
-Miriam Makeba~18RkLKfeoUgZflWv9os25W
-Misþyrming~32zyj5MW8nhKGMaGlp4njt
-Miyagi & Andy Panda~0hmUwzWBrPHpGWGrYH05c3,6L5bLEtpxwd0KOdOr3gtW4
-Moderat~2exkZbmNqMKnT8LRWuxWgy
-Modeselektor~2jYMYP2SVifgmzNRQJx3SJ
-Mohamed Hamaki~6bb9VI1PpPTEmdgcgjTppX
-Mohamed Mounir~6hPNpOLunxxpXVwi696pYl
-Mohammad Reza Shajarian~45EXJ1cQAEt8k2zIYHyLBm,5C43FNPZAzBXLGWgkYWbs1
-Mohsen Namjoo~4eVyI1yiHoRjVrxt5y7gGL
-Mohsen Yeganeh~72482nIO3fujPgLNJQWuCy
-Molotov~27Owkm4TGlMqb0BqaEt3PW
-Mon Laferte~4boI7bJtmB1L3b1cuL75Zr
-Monetochka~0yp6xP5xe1qarfugfTixOK
-Monica Zetterlund~7mvvG63CNSY93JWAJ37rnD
-Mono Blanco~7mLec6Qfgix9zhO7vQHDQP
-Monsieur Periné~36KsCCwgI0Dep97yVJWmkK
-Mor ve Ötesi~5ixQSDvAMa5O758xG8MWXT
-Morad~4az97MtWmBQ5Db3GfDh9j9
-Morat~5C4PDR4LnhZTbVnKWXuDKD
-Morcheeba~6bWxFw65IEJzBYjx3SxUXd
-Morgan Wallen~4oUHIQIBe0LHzYfvXNW4QM
-Moshe Peretz~2kOE3Jm5tMqLh65EiDkHJi
-Motive~6sBSLIunx1Je0Y2T77wpkP
-Motörhead~1DFr97A9HnbV3SKTJFu62M
-Mouse On Mars~4ZgIWfyg9BkcqnJJ2xVR3f
-Mrozu~5QWz0kPELXKHSiINe7mFjX
-Muchachito Bombo Infierno~6529KpSlnP8S0kXhx7ayBb
-Muddy Waters~4y6J8jwRAwO4dssiSmN91R
-Mudhoney~7LuYiSXiWs86rwWJjEEgB9
-Mulatu Astatke~7HGFXtBhRq3g1Ma3nH4Rgv
-Mumford & Sons~3gd8FJtBJtkRxdfbTu19U2
-Mumiy Troll~6rY1h3kpqbTquyR3qYWo08
-Murcof~0liG9qD19eWrt5Ur4cnsYd
-My Bloody Valentine~3G3Gdm0ZRAOxLrbyjfhii5
-My Ugly Clementine~5PLynKfQumQiB3ihXcG28Y
-Myrkur~3544ImlskUwZqWJTmqWUsa
-MØ~0bdfiayQAKewqEvaU6rXCv
-Måneskin~0lAWpj5szCSwM4rUMHYmrr
-Müslüm Gürses~4cMwyqmHCwJjRZ3frIVHTr
-NAV~7rkW85dBwwrJtlHRDkJDAC
-NDX A.K.A.~1IDBhlpDyKr53UKKxXRHXD
-NIKI~2kxP07DLgs4xlWz8YHlvfh,6Un2wMkT5JajGnF1hBLacG
-Na Ying~35ig3ZjuqVyGeovLsj4xNm
-Nadah El Shazly~4lUCJzUmJ9wCV8YYtZ25B8
-Nadia Reid~6ZoRg8NnEtVmtUhgCTSCrn
-Nadin Amizah~20zafXaLhm5IcXnSU93rNn
-Naezy~2oeTqp8DgAmtnP2WGc1OS2
-Nahawa Doumbia~0lJ4sCynTDDS2Oot6PEhaV
-Najat Aatabou~4h1tf0vDDluO5QypKVym97,6gSmUx8y67V2VLpn53fMLF
-Najwa Karam~5Nmm8A6gr93sRxz1SckQj1
-Nala Sinephro~2h5syT5XdsQgKLq8Yn1klO
-Namie Amuro~4BmWSGKG6HiYvLuJvZ9afa
-Namika~0HSc7yUdNSosxRb2UJnXlz
-Nancy Ajram~0LnHdW6HMPoOlNdhG3DHjE
-Naomi Shemer~4V6wf2ynZAUYlG8WnyQrIz
-Nasty C~2gzWmhOZhDN6gXL49JW9qj
-Natalia Lafourcade~1hcdI2N1023RvSwLzTtdsp
-Natanael Cano~0elWFr7TW8piilVRYJUe4P
-Natasa Theodoridou~4hw4chBwI0fvJltPiQxPPD
-Natassa Bofiliou~3ujPrFnLXVgRRelOhW1E2t
-Nathy Peluso~3VHAySZQPlfGlNLslzXYpN
-Nduduzo Makhathini~6EvFcDtvFuVugEtZNslkft
-Neha Kakkar~5f4QpKfy7ptCHwTqspnSJI
-Neil Young~6v8FB84lnmJs434UJf2Mrm
-Nekfeu~4LXBc13z5EWsc5N32bLxfH
-Nella Kharisma~2GwILMQr37VYZiTgC5fXUq
-Nena~6Tz0QRoe083BcOo2YbG9lV
-Nervosa~5D9d9xyLNQu32QVD9t4YqH
-Netta~4Z4afeDmHFxPmJorIwupbZ
-Neu!~2CqEOngQOOMstJupNn6Hmf
-Neutro Shorty~5wUO3A6DT4tO5UDz21kE2Y
-Never Young Beach~2YtvgEYiTH6jh7n2UmUdXX
-New Pants~3asy14alGCZBDd3Y6pbBbp
-NewJeans~6HvZYsbFfjnjFrWF950C9d
-Ngaaka Blindé~6JBweZ5NTBmZ8rJhDrb902
-Nia Archives~7BMR0fwtEvzGtK4rNGdoiQ
-Niall Horan~1Hsdzj7Dlq2I7tHP7501T4
-Niccolò Fabi~2pboyZFylWoAL86o6E1gDo
-Nicki Nicole~2UZIAOlrnyZmyzt1nuXr9y
-Nicole Zignago~1SflmlTg1rQ6pTBQ1CbWEP
-Night Tempo~76B4kqqCUdVdAo9AG5LNWF
-Nikos Oikonomopoulos~1MicVtcHS3vuNVCrd1un7s
-Nils Frahm~5gqhueRUZEa7VDnQt4HODp
-Nils Landgren~6B3ZWSop1mrJd71rwFozVP
-Nils Petter Molvær~2r1f1zkIjuQ7ETeJHsXpsc
-Nina Chuba~2kS9NyuATpYwjeB93h24H5
-Nina Kraviz~1oZmFNkGAT93yD1xX4vTRE
-Nino Rota~0RYyGExpy57GLGa1GtFoVo
-Nirvana~3sS2Q1UZuUXL7TZSbQumDI,6olE6TJLqED3rqDCT0FyPh
-Noa Kirel~1wak0ZG1LUrZPYx8RDTQoD
-Noga Erez~5VwCIS8jdx9ZHjApLFNrTZ
-Nubya Garcia~6O5k8LLRfDK8v9jj1GazAQ
-Nucleya~2CkrXQPoBz8jTQ3u0ZeLPh
-Nujabes~3Rq3YOF9YG9YfCWD4D56RZ
-O Terno~2TuVzZPwEPqpstqmA0qLl6
-O.S.T.R.~52XMlxvCIzmiNkzSqEw3Uv
-ODESZA~21mKp7DqtSNHhCAU2ugvUw
-ODUMODUBLVCK~3LOm0AZjpwVQebvkyanjDy
-Oasis~2DaxqgrOhkeH0fpeiQq2f4
-Obongjayar~6l7R1jntPahGxwJt7Tky8h
-Ocean Alley~18lpwfiys4GtdHWNUu9qQr
-Oehl~0LLCimRswRk6Ks5oBJ4Abp
-Of Monsters and Men~4dwdTW1Lfiq0cM8nBAqIIz
-Official HIGE DANdism~5Vo1hnCRmCM6M4thZCInCj
-Ofra Haza~6tOL5L1TlmBLdFMeEoXgae
-Oliver Heldens~5nki7yRhxgM509M5ADlN1p
-Olivia Dean~00x1fYSGhdqScXBRpSj3DW
-Olivia Rodrigo~1McMsnEElThX1knmY4oliG
-Olly~1kJBAGcQdYlwAt1ojICDIa,25u1DN0MwQVSav4XoJS7hl
-Omar Kamal~1AxlE5JCJrJzVYa0ywJQqV
-Omer Adam~1IAEef07H0fd9aA8aUHUlL
-Omer Avital~1ibLgDTHZc1KCkLPfOQr2g
-Oneohtrix Point Never~2wPDbhaGXCqROrVmwDdCrK
-Opeth~0ybFZ2Ab08V8hueghSXm6E
-Orbit Culture~7k29FbDq69ju2fe6zTskxY
-Orchestra Baobab~7xT0arvCDupDU1YYy0BNv9
-Orelsan~4FpJcNgOvIpSBeJgRg3OfN
-Orishas~2gKYxTUOqw9aPt7ljMwSHT
-Ornatos Violeta~4urt2xl0g8G7PMl5NXnGbu
-Os Paralamas do Sucesso~7EM9m7HOXxVgP9oEpDDv70
-Oscar D'León~1c84wItoiAe1pEbpJMqUmQ
-Oscar Peterson~6zkX5fhrSD4tdVOmimR9wB
-Oscar and the Wolf~0dLWSYE7my9AbpQYNJ0ABV
-Osher Cohen~2LUB7PhWK2j2obgSTeD3GN
-Osvaldo Pugliese~0GD2yZ4QBfAj8yLfEzirEx,2HO9rAU2R7CRnmhx0ytN41
-Oumou Sangaré~65CKKZilbcSKkAPC9a5Mvh
-OutKast~1G9G7WwrXka3Z1r7aIDjI7
-Oxxxymiron~1gCOYbJNUa1LBVO5rlx0jB
-P-MODEL~2CoZQhgQjymHwIIkogCx9r
-PARTYNEXTDOOR~2HPaUgqeutzr3jx5a9WyDV
-PNAU~6n28c9qs9hNGriNa72b26u
-PNL~3NH8t45zOTqzlZgBvZRjvB
-PRO8L3M~7v49oVVUhvIQG5EK0jkcF7
-PUNPEE~0mP8A1qIoufScrsxq18Cw6
-PUP~6A7uqgC2N1nUhrCLAytHxN
-Pabllo Vittar~6tzRZ39aZlNqlUzQlkuhDV
-Pablo Alborán~5M9Bb4adKAgrOFOhc05Y50
-Pablo Chill-E~2XcZshqzPKm3iZcmt73R8D
-Pablo Milanés~4vOfKh5wz7lTcdqB3EwsC5
-Paco de Lucía~3h8OjAdgYXVRoMZ8jFd6Uw
-Pantera~14pVkFUHDL207LzLHtSA18
-Paolo Fresu~2qW0CNnmvdEQwiabdareHi
-Parliament~5SMVzTJyKFJ7TUb46DglcH
-Parov Stelar~65EXuYHVoehCKqp0kOS6px
-Pat Thomas~6bDPzH0ZXkaMcXYlcQ2yoy
-Paul Bley~4HCwj3Nt6DTTmJCpHuQOeM
-Paul Kalkbrenner~0rasA5Z5h1ITtHelCpfu9R
-Pavement~3inCNiUr4R6XQ3W43s9Aqi
-Peggy Gou~2mLA48B366zkELXYx7hcDN
-Pentangle~55wOEGTc3QKwBJ9gntcOxT
-Perfume~2XMxWKPKCxoLkSdpCViCnr
-Peso Pluma~12GqGscKJx3aE4t07u7eVZ
-Pestilence~6JcFn4PlXFuXmhRXpOpsan
-Pet Shop Boys~2ycnb8Er79LoH2AsR5ldjh
-Pete Seeger~1P9syEkl41IFowWIJN7ZBY
-Peter Bjorn and John~6u11Qbko2N2hP4lTBYjX86
-Peter Cat Recording Co.~41Nu7NgAj9rJxjj7JDuXrV
-Peter Fox~6rqlONGmPuP2wJVSfliLBI
-Peter Manjarrés~5p1D7KgsRRcS9gpQyRARrL
-Petter~5A0Bu9azuFEnud3q7t0V2r
-Phoebe Bridgers~1r1uxoy19fzMxunt3ONAkG
-Phoenix~1xU878Z1QtBldR7ru9owdU
-Phum Viphurit~5mqguTgtaoCMNMZD6txCh6
-Picture This~7jLSEPYCYQ5ssWU3BICqrW
-Pierre de Maere~13mm5rU1jvWfWG6uQ46ypd
-Pink Floyd~0k17h0D3J5VfsdmQ1iZtE9
-PinkPantheress~78rUTD7y6Cy67W1RVzYs7t
-Pino Daniele~2eFv7NVs8R6Go7msuqikeg
-Pip Blom~6zWJfH1TTmIqEi7EV35HGr
-Pitty~2dmQ0vMD3THLMcz7DsvfaT
-Pixies~6zvul52xwTWzilBZl6BUbT
-Pizzicato Five~0IQalWuw5NBk1xXG5GK0Bv
-Planxty~15EMC4BhBrkCPwIxCfuY9c
-Plastic Bertrand~1KeIof0zqga5ojkmOKg88P
-Plastikman~3AhwIUus3pIaA3CvYBEtpy,7GoFQNOTX0suC6Tn59qx8n
-Playboi Carti~699OTQXzgjhIYAHMy9RyPD
-Plutonio~39HJXjH5hKcCzaU0g6mv8G
-Polimá Westcoast~768O5GliF0bqscyghggrbE
-Polo & Pan~45yEuthJ9yq1rNXAOpBnqM
-Pomme~6e3pZKXUxrPfnUPJ960Hd9
-Pond~4skJp5OKvcc9eKokiuhi2s
-Popcaan~62DmErcU7dqZbJaDqwsqzR
-Porter Robinson~3dz0NnIZhtKKeXZxLOxCam
-Portishead~6liAMWkVf5LH7YR9yfFy1Y
-Power Trip~3TmaQHOfq1olDKHtE38zYT
-Powerwolf~5HFkc3t0HYETL4JeEbDB1v
-Premiata Forneria Marconi~1MD5pgVzlusqGyuSTcTxvu
-Prince~5a2EaR3hamoenG9rDuVn8j
-Prince Buster~75S63f1AmZUa9gpQvlt5NB
-Princesa Alba~3hvDAraTidCTjQHIc4m8P3
-Prins Thomas~4rsEVNO1tGTY0beCnsnHi6
-Pritam~1wRPtKGflJrBx9BmLsSwlU
-ProfJam~3DhsjXVgWmA6X26tUugAjP
-Protoje~7BGR8y1VZAWK2oR4zD9COr
-Pseudo Echo~0FDW3axHactZo8HU0OnNVy
-Psychedelic Porn Crumpets~7GRrLcUxwtQLvOpO7OHO80
-Public Enemy~6Mo9PoU6svvhgEum7wh2Nd
-Pulp~36E7oYfz3LLRto6l2WmDcD
-Purity Ring~1TtJ8j22Roc24e2Jx3OcU4
-Quebonafide~1fxbULcd6ryMNc1usHoP0R
-Quevedo~52iwsT98xCoGgiGntTiR7K
-Quilapayún~76sZcEL2ZXBTqNeFJAhlup
-Quinteto Astor Piazzolla~3ycM88bNGIojpJCVIOYkj8
-RAF Camora~0Dvx6p8JDyzeOPGmaCIH1L
-RAYE~5KKpBU5eC2tJDzf0wmlRp2
-Radio Futura~4qKJA8Cf8R44cMThP6q8KM
-Raffaella Carrà~6EVyI0S0b1Ld2nm37m5x85
-Raftaar~5UdFr0GeO7jKIaNIJgwB36
-Ragheb Alama~6uOgBVYHvqTGAQ5iVHDVT7
-Raisa~5OZXWMwDhlYBRvoOfcX0sk
-Rammstein~6wWVKhxIU2cEi0K81v7HvP
-Ramones~1co4F2pPNH8JjTutZkmgSm
-Raphael~796OSRuB0E9Hq55uTFL9U8
-Raul Seixas~7jrRQZg4FZq6dwpi3baKcu
-Ravi Shankar~4uE9TgBW0AaPDHL1qYbtd0
-Ravid Plotnik~2JQK9mzxqKz16lSgICHDTx
-Real Life~1n0pe6Cx9pCNvXYkX9TTLX
-RedOne~6O9WquDfQTxGRZqZUXVEQx
-Reggie Rockstone~5Q73WzWI1MkAbAwi2ZhG8K
-Rejjie Snow~3lLHpTOJ11tWiUNGYN14gt
-Rels B~2IMZYfNi21MGqxopj9fWx8
-Rema~46pWGuE3dSwY3bMMXGBvVS
-Renata Flores~3TZtFZu2rmUnoE0kr8QxdT
-Republika~0lUa6o7QrvyJKszdaBnoAH
-Reza Pishro~0u4qrFczDmAsJesHPgbnru
-Rich Brian~2IDLDx25HU1nQMKde4n61a
-Ride~0WPY9nnBy01s5QOt4o4oQX
-Righeira~6hfVCgKTJbLM6M18e2z7OI
-Ritviz~72beYOeW2sb2yfcS4JsRvb
-Riverside~5yjbUO1Jocui7RKE30zfLT
-Robert Glasper~5cM1PvItlR21WUyBnsdMcn
-Robert Miles~2YVF0Ou5zIc4mpgtLIlGN0
-Robin Schulz~3t5xRXzsuZmMDkQzgOX35S
-Robyn~6UE7nl9mha6s8z0wFQFIZ2
-Rokia Traoré~6sz0k1q2aEtG5dxEgr4YWV
-Roland Kaiser~1uphmI1bErhHslREq9QusL
-Roméo Elvis~2pHk4wAmL7ofTAuvCIUWtv
-Rone~3Dw9w3jnmr58ocgxiwITcq
-Roni Size~5UjqeSp9dX6Nrge7WdDukr
-Ronnie Flex~5eir5zFJpES4j7gsymbVyl
-Rory Gallagher~1kcWyDvrlPUbyxkIoM6pAV
-Rosalía~7ltDVBr6mKbRvohxheJ9h1
-Rotting Christ~7FhkwcO8Jd7BRWdllBpXBJ
-Roxette~2SHhfs4BiDxGQ3oxqf0UHY
-Roxy Music~3fhOTtm0LBJ3Ojn4hIljLo
-Roy Black~6MZV0zLjOvDN1gIYUB2GxB
-Rubel~0slVGXBggrLglTLNKbeEyW
-Rush~2Hkut4rAAyrQxRdof7FVJq
-Ryan Castro~7j6DKwmjbxvpQO8h914uEz
-Ryan Paris~3nRifdQMP5925XSkIN07oC
-Ryo Fukui~6xziHeYBcmC2TA0cXsFpZC
-Ryuichi Sakamoto~1tcgfoMTT1szjUeaikxRjA
-RÜFÜS DU SOL~5Pb27ujIyYb33zBqVysBkj,6tHs9gFIpD0hCVto83sirH
-Röyksopp~5nPOO9iTcrs9k6yFffPxjH
-S10~1zT9SWCzN45r7oVhy0VYLK,3pQ56rHeXNXTUiCTTxoFsH
-SAULT~1uRxRKC7d9zwYGSRflTKDR
-SE SO NEON~07OePkse2fcvU9wlVftNMl
-SEVENTEEN~7nqOGRxlXj7N2JYbgNEjYH
-SIX60~1caoBfXJrbKCwIaTzGkyHn
-STUFF.~2arPbOlDKD5g7asu7NSfCr
-SZA~7tYKF4w9nC0nq9CsPZTHyP
-Saad Lamjarred~0NjXtqYWpnV055KhfZgtuY
-Sabahat Akkiraz~64ij9owifHXh2rvuCGIEV7
-Sabaton~3o2dn2O0FCVsWDFSh8qxgG
-Sabrina Carpenter~74KM79TiuVKeVCqs8QtB0B
-Saburo Kitajima~2X0r6jFF0tTzWDY4i593oG,49otXyVmHftNIlP6pr6ANy
-Sade~47zz7sob9NUcODy0BTDvKx
-Sagopa Kajmer~1KXTegXtnCPKXjRaX1llcD
-Salah Ragab~4qczpAvtGm4OU2Jz2cXPWq
-Salif Keita~0VVnWF3KNaa5O7ESohKhAx
-Salmo~3hBQ4zniNdQf1cqqo6hzuW
-Salute~1np8xozf7ATJZDi9JX8Dx5
-Salvador Sobral~0GfYO21pue5u0sVEYk9HZO
-Sam The Kid~3NEQ5t2FprBMLmDAP0EPcE
-Samara Joy~5LkbTSqXfMBjFSGi9LOGjq
-Samla Mammas Manna~2YHHo7UJ5bZOWUu2SDVSy3
-San Ul Lim~04cr7qH71klBu2x9H7c0Iw
-Santaferia~22QaKKmBIH3QiotuG30W3o
-Sarah Klang~6Pm0evhKSUGTGYDxzpGGKf
-Sarcófago~3bPSw3qkTeBZXnfDFUqmPG
-Sarkodie~01DTVE3KmoPogPZaOvMqO8
-Satyricon~221Rd0FvVxMx7eCbWqjiKd
-Savina Yannatou~0rcsVVLEBwXv2uZ84fqmU2,3Wbz07DbPUVP35xIRJzSf9
-Sayuri Ishikawa~1tYbvS6Nkq4Rxvx8ZRTzJP
-Schiller~4tRSX1e4hJYjMNdl1TkINg
-Scientist~1edl5fzpdS471TaQ8Bgs3w
-Scorpions~27T030eWyCQRmDyuvr1kxY
-Scrubb~3zSMaWnvUzyNlOW0Tj2s4N
-Sebastián Yatra~07YUOmWljBTXwIseAUd9TW
-Second Hand Rose~49raypxsXX3jb3vf7AS9IL
-Sefa~0caJEGgVuXuSHhhrMCmlkI
-Selah Sue~5Oc4knEQaid8K7AFqO5lHu
-Selda Bağcan~2NGRETzxjeN4b9o3OGY6Yn
-Septeto Santiaguero~66pTfzDThmocl1BJ3cp7vh
-Septicflesh~5MlEt7qqXqNSReeX76xK6b
-Sepultura~6JW8wliOEwaDZ231ZY7cf4
-Serge Gainsbourg~01C9OoXDvCKkGcf735Tcfo
-Seun Kuti~1GQur7dDvAWhKT9u9YwBJZ
-Sevdaliza~5MraexJKZDrQYzS98kNwie
-Sex Pistols~1u7kkVrr14iBvrpYnZILJR
-Sezen Aksu~64d1rUxfizSAOE9UbMnUZd
-Sfera Ebbasta~23TFHmajVfBtlRx5MXqgoz
-Shabba Ranks~3j7Sw80qzL2FJlryUhI3wG
-Shai Maestro~0ctjXj4AKsMtj6Tsm0JzSj
-Shake Stew~6RoD5V5SDApmcG8Iiw8SS6
-Shakira~0EmeFodog0BfCgMzAIvKQp
-Shalom Hanoch~1Eks6sKVw6yepoeTbWv0YD
-Shame~4IeWU3NYBI9mISFVhzXG8f
-Shawn Mendes~7n2wHs1TKAczGzO7Dd2rGr
-Shenseea~1OFOShsIbhy1l5x73yuVyB
-Sherine~2Wk167T0fY1fABsHM5qFcI
-Shervin Hajipour~4O8DQCEBU9I1wQ274THitE
-Shimza~0WHbjg8hVel1R9kq5794HX
-Shirin David~0JBdTCGs111JKKYfLqOEBa
-Shirley Collins~5rilpZJIb2NWJZVGtCdg6u
-Shiva~2K5nCggbhSZ00YCYP5qkZS
-Sho Madjozi~08V2vgJBY6VLoUPWlznRKo
-Shocking Blue~5WimOFbBnCU5wI6t5PPpEk
-Shortparis~61j4FFbKlzdYihMtpM1hZD
-Shout Out Louds~0UOrN3LNaKApiOSdvJiETl
-Shreya Ghoshal~0oOet2f43PA68X5RxKobEy
-Sia~5WUlDfRSoLAfcVSX1WnrxN
-Siddhartha~2aqFBHOpM9uIgBpUsdq09x
-Sidhu Moose Wala~4PULA4EFzYTrxYvOVlwpiQ
-Sigrid~4TrraAsitQKl821DQY42cZ
-Sigur Rós~6UUrUCIZtQeOf8tC0WuzRy
-Silvana Estrada~72VywtXEoONiBLNu3ibGI7
-Silvana Imam~14vNE9iqS5eGAL6OogiN8g
-Silverchair~4iudEcmuPlYNdbP3e1bdn1
-Silvestre Dangond~3OcvS8PzSGYMBvLdzY6g3e
-Silvio Rodríguez~4rUyBlggM5tZUH5QZn9ZuO
-Simphiwe Dana~5l39d1wBRlqBC1qhXmYCuu
-Siniestro Total~3baxdZ69449O6BMd7yuYXv
-Sinéad O'Connor~4sD9znwiVFx9cgRPZ42aQ1
-Siouxsie and the Banshees~1n65zfwYIj5kKEtNgxUlWb
-Sirvan Khosravi~1km564YyHWr7156Imwfbp9
-Sister Sledge~6gkWznnJkdkwRPVcmnrays
-Skepta~2p1fiYHYiXz9qi0JJyxBzN
-Skream~2jbP92oFLWqPqogflK1wlW
-Skrillex~5he5w2lnU9x7JFhnwcekXX
-Slade~10n5lhNDoSMUHWLlnST1yw
-Slayer~1IQ2e1buppatiN1bxUVkrk
-Slowdive~72X6FHxaShda0XeQw3vbeF
-Sly & The Family Stone~5m8H6zSadhu1j9Yi04VLqD
-Snik~6wN4QyhoM6fN49kEB25rnl
-Soap&Skin~2mAYpnSe3g2Y22JcZ2ddku
-Socrates Drank the Conium~57p3qiaOOZl14yGmqERkyo
-Soda Stereo~7An4yvF7hDYDolN4m5zKBp
-Sofa Surfers~0pNP0TPeyffi8QbE8U5D1X
-Soft Machine~5A0MH7JfEBEMySevsmauds
-Soil & "Pimp" Sessions~5COMNbVWoe1Kb5UTFAaUwF
-Solange~2auiVi8sUZo17dLy1HwrTU
-Son Mieux~1BCBAzjX8J0qpvNTPRDCLc
-Songhoy Blues~5fpQ5Qt2BKgoVBSMw4Z17Z
-Sonia Morales~6fWtb6DzqSMMDSxRAUiFFb
-Sons Of Kemet~3pvRbmrqOyFxB2Eext4Dki
-Soulwax~43mWhBXSflupNLuNjM5vff
-Soundgarden~5xUf6j4upBrXZPg6AI4MRK
-Spacey Jane~6V70yeZQCoSR2M3fyW8qiA
-Spice~0wEvWMQRqaXcgnrZv6KtyL
-Split Enz~0Upmz8QvuLAkKAfRlJYWTL
-Spokes Mashiyane~62vBT8vCCzS09A8wCC2eRr
-Squid~685XjGzGztyivfR3fAjoxo
-St Germain~484sZUYmnRXN84zmk3GY1n
-Stereo Nova~7nBopo3R1RwBXh6em0WtBg
-Steve Lacy~1BEsuwAkTQMG50TeHB5qny,57vWImR43h4CaDao012Ofp
-Stiff Little Fingers~2bt3I0VkmYuPvP57sxokab
-Stonebwoy~2ayt5jDUuTCpoTG7sHSvuq
-Stormzy~2SrSdSvpminqmStGELCSNd
-Stray Kids~2dIgFjalVxs4ThymZ67YCE
-Stromae~5j4HeCoUlzhfWtjAfM1acR
-Sturgill Simpson~3vDpQbGnzRbRVirXlfQagB
-Sub Focus~0QaSiI5TLA4N7mcsdxShDO
-Subliminal~5tHvjw07aaiv3mZ6qJdKzb
-Suede~6PHIK3kjWggLtVygsOtpqS
-Sufjan Stevens~4MXUO7sVCaFgFjoTI5ox5c
-Sumo~10AzTrYMPVVmpKoBP5bX9W
-Sun-El Musician~0W8WpLB5WoXLgiA193LXk6
-Superman Is Dead~3rfoqUCU1swxeUghdDj3lt
-Suprême NTM~4ko6Ysxtvx9EY9GEFslrIz
-Susana Baca~1DiaZsjdOzFCdk7Dw9KIs0
-Susumu Yokota~3ND5NWoKzlelYDDyWqSQpQ
-Sven Väth~5TQaBSTOSypp7S4jfSnN3F
-Svend Asmussen~52by2zEnqIhLTfdC3x7GMp
-Swedish House Mafia~1h6Cn3P4NGzXbaXidqURXs
-Systema Solar~2fsQcmsoEVZD4EHZOzARdx
-Sólstafir~721C5U5rM8J0jjq6IQuSBK
-Sıla~5gFPi3KWXEwA9bLEO47Ow0
-T. Rex~3dBVyJ7JuOMt4GE9607Qin
-TINI~7vXDAI8JwjW531ouMGbfcp
-TR/ST~64NhyHqRKYhV0IZylrElWu,7qAWGH2Lb2uIXlZI36YRiO
-Taco Hemingway~7CJgLPEqiIRuneZSolpawQ
-Taeko Onuki~5QeCklzEEYSSLWeUxuWeBy
-Takuro Yoshida~7uv8wNS8ConwlmWKpP8Lz7
-Takuya Kuroda~4DbVGBurfbrdLW2ZwfwdmP
-Tale Of Us~1UL813H5aj3e8ekE5RqWqc
-Tame Impala~5INjqkS1o8h1imAzPqGZBb
-Tamikrest~6nZ1wn9URV4oWk4UKuG872
-Tamino~3IWdvItNhmdo282Wwp0CwH
-Tang Dynasty~3gAbcvLOMgHwAgNPN2bo8N
-Tangerine Dream~1BGN1IdyiSR0ZYrkoKNchl
-Tarek Yamani~2SUJL3rs8CrkPCnc5kV6QK
-Tarkan~2yMN0IP20GOaN6q0p0zL5k
-Tata Young~7dJ3pPuDcHLEwhtlZNJKcr
-Tate McRae~45dkTj5sMRSjrmBSBeiHym
-Tatsuro Yamashita~41hQ0PoEyj9xEBhwt73aWC
-Taxi Girl~4ztbfel6DJq0lL4wmTJN9Y
-Taylor Swift~06HL4z0CvFAxyc27GXpf02
-Teddy Afro~08oMhAUN23C91R1zltrR6p
-Tedua~1AgAVqo74e2q4FVvg0xpT7
-Telex~6PzO2zYVuLxLwhZJfnP1Wj
-Tems~687cZJR45JO7jhk1LHIbgq
-Teoman~40KlwpvpKEQtZTJgbml8lT
-Terje Rypdal~3EFzYPEP2mCQoqcLjoWwK1
-Thandi Ntuli~1g7pneoNO9Thq5oYQyR5Dy
-The 1975~3mIj9lX2MWuHmhNCA7LSCW
-The Angels~2PeqTZKroEc2oDwTfmB2al
-The Avalanches~3C8RpaI3Go0yFF9whvKoED
-The Bats~2YvNi4oPdBgD45gc1UycxW
-The Beatles~3WrFJ7ztbogyGnTHbHJFl2
-The Beths~7DjwIxbe8kpw4pqnzAMoin
-The Black Skirts~6WeDO4GynFmK4OxwkBzMW8
-The Blaze~1Dt1UKLtrJIW1xxRBejjos
-The Cardigans~1tqZaCwM57UFKjWoYwMLrw
-The Cats~4mplweFSgMgpH03ruEMEMv
-The Chills~6soJo0dtX31T30OxtS4A39
-The Clash~3RGLhK1IP9jnYFH4BRFJBS
-The Clean~6LRmgzRManplPQghd2BMqz
-The Corrs~1VbWUxZTRNY2gw3qZ1tg9W
-The Cranberries~7t0rwkOPGlDPEhaOcVtOt9
-The Damned~6VeL8VhaMjHTPc5uovFl3h
-The Doors~22WZ7M8sxp5THdruNY3gXt
-The Dubliners~72RvmgEg2omdlMV9aExO6a
-The Gathering~2kO6zjt4a1OIqxOERhliEX
-The Go-Betweens~4HCubdy7diarb4KZo8etrq
-The Guess Who~0cQuYRSzlItquYxsQKDvVc
-The Hives~4DToQR3aKrHQSSRzSz8Nzt
-The Hollies~6waa8mKu91GjzD4NlONlNJ
-The Human League~1aX2dmV8XoHYCOQRxjPESG
-The Jolly Boys~1v1OQb42mLMk1qT3wyiNEu
-The Kid LAROI~2tIP7SsRs7vjIcLrU85W8J
-The Kinks~1SQRv42e4PjEYfPhS0Tk9E
-The Knife~7eQZTqEMozBcuSubfu52i4
-The Linda Lindas~13dTrWNNrnZ3AkgNyQNKP5
-The Local Train~7b6Ui7JVaBDEfZB9k6nHL0
-The Murder Capital~18M7pJRsgFVjEBZ5ufmJAp
-The Neon Judgement~6mB1JVYIIk1NuBNBXcwrbk
-The Orb~5HAtRoEPUvGSA7ziTGB1cF
-The Raveonettes~3LTXHU3DhiYzGIgF2PP8Q8
-The Savage Rose~6pB3VONh1Qw6G63r9WYFlI
-The Skatalites~4og9jrin5xH5JiFPbeGUPb
-The Strokes~0epOFNiUfyON9EYx7Tpr6V
-The Sugarcubes~1G0Xwj8mza6b03iYkVdzDP,6pPeAu0W9isg12fUOCCvPQ
-The Tallest Man On Earth~2BpAc5eK7Rz5GAwSp9UYXa
-The Tragically Hip~0YMeriqrS3zgsX24nfY0F0
-The Undertones~2WRStKp4ihGVUzlzWfv1Qt
-The Warning~2SmW1lFlBJn4IfBzBZDlSh
-The Weeknd~1Xyo4u8uXC1ZmMpatF05PJ
-The Who~67ea9eGLXYMsO2eYQRui3w
-Thin Lizzy~6biWAmrHyiMkX49LkycGqQ
-This Is The Kit~0ZUyFEafMwocvApBjTXvdo
-Thylacine~5If5Tdg66Q5X3L57G7A6Pn
-Tim Bernardes~5SVFuUaS3BKAdJs6I8rVa4,7ApX6KeDtGFomyQhZCnTkJ
-Tim Maia~0jOs0wnXCu1bGGP7kh5uIu
-Tinariwen~2sf2owtFSCvz2MLfxmNdkb
-Tito Double P~5eumcnUkdmGvkvcsx1WFNG
-Titãs~2euX7vCVnJy3TVEGfc0RCl
-Tiziano Ferro~11TplWqOPQBTmg2eiSLt1m
-Tiësto~2o5jDhtHVPhrJdv3cEQ99Z
-Tobias Rahim~1w2fVGZN37TieWhlqS8UwB
-Tocotronic~4WOaecAM3RMMmrbZzNx0vu
-Todd Terje~49gaZqfow2v8EEQmjGyEIw
-Tones And I~2NjfBq1NflQcKSeiDooVjY
-Tony Allen~6JpZEemWmunccsrHXFUOgi
-Tony Effe~6CKch2otN4SPznHf9ms5JF
-Toomaj~5mBmrpiMC2lzIWCG0MDOYx
-Toquel~7AWAljMatr7bxddF4kWzXG
-Tory Lanez~2jku7tDXc6XoB6MO2hFuqg
-Toshiko Akiyoshi~3HnrKwN3HT9BXwyrDWQCFx
-Tove Lo~4NHQUGzhtTLFvgF5SZesLK
-Trans-X~4JyfkCTV9FO5Yipee3f9EI
-Travis Scott~0Y5tJX1MQlPlqiwlOH1tJY
-Trentemøller~4O71i7ke5iIBX6RNSFoZbS
-Tricky~6hhA8TKRNryM8FNzqCqdDO
-Trio~417rMeQ1e1B90lsiS1iMZ1
-Troye Sivan~3WGpXCj9YhhfX11TToZcXP
-Tulus~2iDVt6mFbtbDEZG5ax0dTi
-Tuna~17pbOSPIn3lmY0vHhOlKGL
-Turnstile~2qnpHrOzdmOo1S4ox3j17x
-Tyla~3SozjO3Lat463tQICI9LcE
-Tyler ICU~2oIQCM7hRZI9tS5b9S8rj4
-Tyler, The Creator~4V8LLVI7PbaPR0K2TGSxFF
-U2~51Blml2LZPmy7TTiAg47vQ
-UZI~51DevdOxIJin6DB1FXJpD1
-Ukendt Kunstner~1d5Y2zrhRQ6R0plv652L67
-Underground Resistance~0tbuVFxbrGx2oiNbpetUGc
-Undergrunn~1LyYIhqdjG9R9VdIRSftBb
-Unknown Mortal Orchestra~1LeVJ5GPeYDOVUjxx1y7Rp
-Vader~2s5DSt9VBNzAn2TbtDHzFZ
-Vampire Weekend~5BvJzeQpmsdsFp4HGUYUEx
-Vance Joy~10exVja0key0uqUkk6LJRT
-Vanessa Paradis~1FmxE030Xe2H8Bn9bdv6Pd
-Vangelis~1QZVk2Vfo8tXQX35msW5Ny,4P70aqttdpJ9vuYFDmf7f6
-Varathron~3V9JzR4lFUlNvRgRuPO8x4
-Vaundy~2IUl3m1H1EQ7QfNbNWvgru
-Vava~1apmSb6aeHZyr9zUsy1Z9q
-Venerus~49faW2w8eguUIAG5c85KcD
-Verdena~058thnz6odaxoAN4n3cMBN
-Veronica Maggio~2OIWxN9xUhgUHkeUCWCaNs
-Via Vallen~6vnVPM49Yl9LSGqhnLAh1f
-Viagra Boys~2nAKP6etu8wXNnezKXgqgg
-Vianney~4Nrd0CtP8txoQhnnlRA6V6
-Vicente Fernández~2lfQbjZQ22dOUxNeBlCaHG,4PPoI9LuYeFX8V674Z1R6l
-Vigen~0cuFX3PhgtIqQDKPLCL854
-Vini Vici~29zsVzEH33dD5QqxeL8dvy
-Violeta Parra~4ejp2yEDQIIJIy0iFpoI5B
-Viva Suecia~57s0ep3eNSg81D7ZxiuHbC
-Vladimir Vysotsky~6hKLYGlOtGVNzZUuvS99Nw
-Volbeat~0L5fC7Ogm2YwgqVCRcF1bT
-Voodoo Jürgens~28q5mjN6vMChyzKBXJwYlT
-Vybz Kartel~2NUz5P42WqkxilbI8ocN76
-Vök~7oDTyDfeA2JE2jUZztkBj8
-WOS~5YCc6xS5Gpj3EkaYGdjyNK
-Waldjinah~5YT20xTlcZCBOKpJ0qaceh
-Wanda~6Kg9EvjSnEm5swmrvWCJyB
-Warren Hue~4qcKNkdxUidhvUByB2eQ6g
-Waxahatchee~5IWCU0V9evBlW4gIeGY4zF
-We All Together~2NiUPMptQVZUavQTdvnJ2W
-Wegz~4BKC2HOGEqtYz2Xbgp9N1q
-Westlife~5Z1CCuBsyhEHngq3U5IraY
-Wet Leg~2TwOrUcYnAlIiKmVQkkoSZ
-Whipping Boy~3oadMDBL4Wv7F5lkVwRWy2
-Whispering Sons~2iIBcGbTd24FtVwuP9o2OT
-Wiley~7k9T7lZlHjRAM1bb0r9Rm3
-William Luna~0iw0Jy3qkvqcDpGJvIRFRw
-William Onyeabor~755pQSGUy6rtPrUCbnJTvi
-Willie Nelson~5W5bDNCqJ1jbCgTxDD0Cb3
-Within Temptation~3hE8S8ohRErocpkY7uJW4a
-Wizkid~3tVQdUvClmAT7URs9V3rsp
-Wolf Alice~3btzEQD6sugImIHPMRgkwV
-Wolf Parade~0XSqX2PB3C5dTMv7SZaxSm
-Wolfsheim~5kviXqIJ7Rv4BGSSsoCRxn
-X Alfonso~2SkTDH2B8axbKWqDgDaIze
-X JAPAN~4VrqQQy6X0hlMtqY5gp6Wx
-Xploding Plastix~0azLE0hIUlbMbV0g2Ezt9m
-YOASOBI~64tJ2EAv1R6UaZqc4iOCyj
-YSY A~2qWK8K2Jfh67UqtwY8tCW6
-Yard Act~2h3ooJn8m8X8cL2g1BZ1Rd
-Yas~7b8pXheEOc28fyFJnQzqmL
-Yasmine Hamdan~5VElAWe58JiEzEl4vtjw7J
-Years & Years~5vBSrE1xujD2FXYRarbAXc
-Yelle~0WbqAlM1WvfUD6dF7omThd
-Yellow Magic Orchestra~2JIf5JxI3ypOSfrfNIIMQE,4a57NWQ2gDab8cSx2yDONf
-Yellowman~6yTNMMqumesCWhMJ47HB2a
-Yes~7AC976RDJzL2asmZuz7qil
-Young Thug~50co4Is1HCEo8bhOyUWKpn
-Youssou N'Dour~77zlytAFjPFjUKda8TNIDY
-Yung Beef~1rTUwYS38LkQTlT2fhikch
-Yung Lean~67lytN32YpUxiSeWlKfHJ3
-Yuri Buenaventura~7FIeKWN0FTtzvQ1i7Z1aTx
-Yves Tumor~0qu422H5MOoQxGjd4IzHbS
-Yvonne Chaka Chaka~27JX5L90Wv4SBk4FJZVQcH
-Yüzyüzeyken Konuşuruz~7gobcoscOfsY0nOeqqFzvU
-Zach Bryan~40ZNYROS4zLfyyBSs2PGe2
-Zahara~6kw5sT8a7bcS9u7uVckgJq
-Zaho de Sagazan~38GSybQjdc6sxptciOkxMq
-Zaider~5Wuz885csKSCJoBNsOSCxz
-Zakir Hussain~6DDCjHWtL6jTl1B5wG8tF6
-Zara Larsson~1Xylc3o4UrD53lo9CvFvVg
-Zaz~1mbgj8ERPs8lWi7t5cYrdy
-Zedd~2qxJFvFYMEDqd7ui6kSAcq
-Zeid Hamdan~70z9FptZNtsoQ8OeB3p9ks
-Zemfira~6oO3QiWdVj5FZQwbdRtsRh
-Zhou Shen~0BezPR1Hn38i8qShQKunSD
-Zico~4XpUIb8uuNlIWVKmgKZXC0
-Zion.T~5HenzRvMtSrgtvU16XAoby
-Zita Swoon~0dOoJj1WKVRcJHlOXvszzE,59SiM3ClD8AGada5EGJ5G7,5WOblMJp9PbQDiG9zIDK09
-Zivert~1pvmXh50KezixmCHnp9XvV
-Zouhair Bahaoui~0CaWnepnGfVPs8uNwOzav6
-Zoé~6IdtcAwaNVAggwd6sCKgTI
-Zwangere Guy~2Sm4rGKWBnOQhdqDy4JJh0
-a-ha~2jzc5TC5TVFLXQlBNiIUzE
-aespa~6YVMFz59CuY7ngCxTxjpxE
-alt-J~3XHO7cRUPCLOr6jwp8vsx5
-bbno$~41X1TR6hrK8Q2ZCpp2EqCz
-boy pablo~7wbkl3zgDZEoZer357mVIw
-brakence~4kqFrZkeqDfOIEqTWqbOOV
-chelmico~6sAONleCsmAyP87OHsVAPV
-coldrain~4pCVGaLWxDe4d8bsjsnmUM
-dEUS~3zMir00BoCKhwNTjlT61KN
-deadmau5~2CIMQHirSU0MQqyYHq0eOx
-ericdoa~4hR6Bm9YYtktXzjmKhb1Cn
-girl in red~3uwAm6vQy7kWPS2bciKWx9
-k-os~3EZWlSBWlPsC8lCI2Y36Gl
-maNga~7rEIUw67hRTgievwuKQGSj
-múm~2aRc7OH6LKbppk6yUvG811,4mw86zm4QZIL8SksdyE6OU
-sanah~0TMvoNR0AIJV138mHY6jdE
-slowthai~3r1XkJ7vCs8kHBSzGvPLdP
-t.A.T.u.~2Q3eZMfDQgT8MhPowKFXYO,7902s7cvHtLQV3K7875DAz
-tofubeats~2FzqIT8JP1gd3Tlo6ix1fT
-underscores~7HfUJxeVTgrvhk0eWHFzV7
-wave to earth~5069JTmv5ZDyPeZaCCXiCg
-Ángela Aguilar~3abT87tqQ4Q5PA5nw6CYyH
-Ásgeir~7xUZ4069zcyBM4Bn10NQ1c
-Édith Piaf~1WPcVNert9hn7mHsPKDn7j,7KwwuvecjDIIeGwQ3vQXRA
-Ólafur Arnalds~7E3BRXV9ZbCt5lQTCXMTia
-İbrahim Tatlıses~0gPgE6wLLiPnrakh9WcsdQ
-Şebnem Ferah~74xBVPWYoSf5pvo5IkePRO`.split('\n').map(l=>{const[a,i]=l.split('~');return[a,i.split(',')]}));
+const ID={},YR={};`.Feast~~12
+100 gecs~6PfSUFtkMVoDkx4MQkzOi3~12
+1000mods~7EgAHTw2PMP7a1tAEtue89~012
+10CM~~12
+13th Floor Elevators~~0
+2000 And One~0SukupP5DxUpHP1yuO0agB~012
+250~~12
+33EMYBW~~12
+3Phaz~~12
+4EVE~~2
+7liwa~7fmcLXdUj5tVr806b7Uzt3~12
+A Guy Called Gerald~1TV0WTE9ukywcLGMh4j4iU~81
+A Split-Second~71gWzwSxShFL9PT0jiBTCC~
+A Tribe Called Quest~09hVIj6vWgoCDtT03h8ZCa~91
+A-Reece~~12
+A.R. Rahman~1mYsTxnqsietFxj1OgoGbG~69012
+ABBA~0LcJLqbBmaGUft1e9Mm8HV~9012
+AC/DC~711MCceyCBcFnzjGY4Q7Un~79012
+AKA~1QIghPIrXQQ22G1yNtAKFX~12
+AP Dhillon~6LEG9Ld1aLImEFEVHdWNSB~12
+AURORA~1WgXqy2Dd70QQOU7Ay074N~12
+Abdel Halim Hafez~~567890
+Abdelaziz Stati~43TeJ7uEQzDLp3hXmzY2X1~
+Abdullah Ibrahim~39mb0I6tdTcCXkeigvzxOJ~79012
+Abelardo Carbonó~~812
+Abyusif~~12
+Accept~3JDIAtVrJdQ7GFOX26LYpv~89012
+Ace Ventura~7bSyjB4y9NAhoUDrZTpYt4~012
+Ace of Base~5ksRONqssB7BR161NTtJAm~9012
+Adam Bałdych~6oiyvsyWed0CUGZvOKRXJE~12
+Adamlar~1g4J8P1JWwanNyyXckRX5W~12
+Adamo~26ycUCO6mpGAZPw9yHzhon,37r3ZUhErh0QPJENMsAPBG~12
+Adele~4dpARuHxo51G3z768sgnrY~012
+Ado~6mEQK9m2krja6X1cfsAjfl~2
+Adrianne Lenker~4aKWmkWAKviFlyvHYPTNQY~12
+Adriano Correia de Oliveira~~2
+Advanced Chemistry~~9
+African Brothers Band~~2
+Afrojack~4D75GcNG95ebPtNvoNVXhz~012
+Afroto~~12
+Afterhours~~012
+Agnee~~012
+Agua Marina~~9012
+Agustín Lara~~579012
+Ahmed Saad~5D2ui1KD49TfyCDb35zf5V~12
+Aimyon~5kVZa4lFUmAQlBogl1fkd6~12
+Air~1P6U1dCeHxPui5pIrGmndZ~9012
+Aitana~7eLcDZDYHXZCebtQmVFL25~12
+Ajda Pekkan~27XMnTLvCO7t3qGlQyTMkF~6789012
+Akapellah~6fMZytDgX1Q9OV6ndSugym~12
+Akon~0z4gvV4rjIZ9wHck67ucSV,1XSK16Oe5WcjnZkhAg3BDH~012
+Akvarium~3nAumcukmBxn8y7Su8RagW~
+Al Green~3dkbV4qihUeMsqN4vBGg93~789012
+Alan Braxe~~012
+Alan Walker~7vk5e3vY1uw9plTHJAMwjN~12
+Alaska y Dinarama~~802
+Alcest~0d5ZwMtCer8dQdOPAgWhe7~012
+Aldous Harding~3lmR0qMiGuoIF9UC54egcG~12
+Alejandro Durán~~67812
+Alejandro Fernández~6sq1yF0OZEWA4xoXVKW1L9~89012
+Alejandro Vivanco~~7012
+Alemayehu Eshete~~7012
+Alex Anwandter~0M8uC0u1YRUGCieOKmQF02~12
+Alexander Abreu~~12
+Alfredo Rodríguez~~8012
+Ali Akbar Khan~2GUxWjR8cNgljddVLEp72u~679012
+Ali Farka Touré~3mNygoyrEKLgo6sx0MzwOL~789012
+Alice In Chains~64tNsm6TnZe2zpcMVMOoHL~9012
+Alien Weaponry~2vov4zolAP7zbIhB5CsIPm~12
+Alireza Ghorbani~5tJdqzQYWhaBSWzGVhqGUX~012
+Alla Pugacheva~7lyhSLlB5fWJmU5eB6k84L~789012
+Alphaville~0xliTEbFfy5HQHvsTknTkX~89012
+Altin Gün~37PL04N8kBWWW69jdrMMWT~12
+Alton Ellis~~89012
+Alvvays~3kzwYV3OCB010YfXMF0Avt~12
+Aly & Fila~2hL1EouqXLtBEB6JKnPF0h~12
+Amadou & Mariam~3KH7WsR2JZQ94Ik8SyabU6~9012
+Amaia~1WLEfsQjvgtFSGkrHonzFX~12
+Amason~4cJKxS7uOPhwb5UQ70sYpN~12
+Amelie Lens~5Ho1vKl1Uz8bJlk4vbmvmf~12
+Aminux~~2
+Amr Diab~5abSRg0xN1NV3gLbuvX24M~89012
+Amy Winehouse~6Q192DXotxtaysaqNPy5yR~012
+Amyl and The Sniffers~3NqV2DJoAWsjl787bWaHW7~12
+Amália Rodrigues~0DBF33ctUe4yhxKP3eTcCt~91
+Ana Castela~2CKOmarVWvWqkNWUatHCex~2
+Ana Frango Elétrico~7uvxsk688pwnBNA62cTKS1~12
+Ana Mena~6k8mwkKJKKjBILo7ypBspl~12
+Ana Moura~~012
+Ananda Shankar~~78902
+Anavitória~1sPg5EHuQXTMElpZ4iUgXe~12
+Anderson .Paak~3jK9MiCrA42lLAdMGUZpwa~12
+Andrea Berg~5dXbkgq9goxRAwCFoNU9Dp~9012
+Andrés Landero~~789012
+Andy Shauf~5mFKYdmiYwNJTDtSzgFyQx~012
+Ange~2pUqkhG7JEwHtk3hvD4qZL~89012
+Angerfist~4sQNUQjOYj9rV2sdfJ8laS~012
+Angra~7IAXZaLTb6nkJr8RmVPn5y~9012
+Angèle~3QVolfxko2UyCOtexhVTli~12
+Animal Chuki~~1
+Anitta~7FNnA9vBm6EKceENgCGRMb~12
+Anna Vissi~3qg78GGGWP04yTv0ZQMsXl~89012
+Annalisa~0EqkKYDK9EkKY5N7zU3FPv~12
+AnnenMayKantereit~23xqmJEN3oVxwzqtNIyR5m~12
+Anouk~6ltVunYjAAD70YtVO6rxvX~012
+Anri~0xGtOrmB2hnrNRLG3vhpSo~9012
+Antonis Remos~~9012
+Antônio Carlos Jobim~3pO5VjZ4wOHCMBXOvbMISG~78901
+Anuv Jain~4gdMJYnopf2nEUcanAwstx~2
+Aníbal Troilo~7zsTaSj1Q4jSCjbj5GtmoN~56789012
+Apache 207~1qQLhymHXFPtP5U8KNKsm6~12
+Aphex Twin~1A6LF8jYHkaRro5x8JRT2w,4MereuUSDthtDmHGRbnzcF,6UC6AToA8htuQGcdEHmoiT,6ULjGlnhcCwHIJigN47K5U,6kBDZFXuLrZgHnvmPu9NsG,6mY1r4dK6OkLZyr9n7gc9e~9012
+Aphrodite's Child~2XhhAWeUOlrZnGOB7aKEI8~692
+Apparat~40Ojab0UtVQFjA76qXr8Ot~012
+Aqua~6kBjAFKyd0he7LiA5GQ3Gz~9012
+Arabian Knightz~~1
+Arca~4SQdUpG4f7UbkJG3cJ2Iyj~12
+Arcade Fire~3kjuyTCjPG1WMFCiyc5IuB~012
+Architects~3ZztVuWxHzNpl0THurTFCv~012
+Arctic Monkeys~7Ln80lUS6He07XvHI8qqHH~012
+Arde Bogotá~2Wwiu1wnq1W8AMYbWuRFDH~12
+Area~6o2PxnpsrQ352kwYlEwjvR~789012
+Aretha Franklin~7nwUJBm0HE4ZxD3f5cy5ok~689012
+Arif~0NRlijLuBEPVj8wif58S0N,3l4RyQwQ0kHZ9Q9cQbRNMr~9012
+Arijit Singh~4YRxDV8wJFPHPTeXepOstw~12
+Arik Einstein~16XberediOtO5CaMrx85cR~689012
+Arkells~~12
+Armando Manzanero~5lODCkFdEtpPn3YxfmyLfT~9012
+Armin van Buuren~0SfsnGyD8FpIN4U4WCkBZ5~12
+Arthur Mafokate~~9
+Artillery~~012
+Asaf Avidan~7t51dSX8ZkKC7VoKRd0lME~012
+Asake~3a1tBryiczPAZpgoZN9Rzg~12
+Ases Falsos~5duXcUlwdTvVHJTLWJa2j1~12
+Asha Bhosle~5as8A4G47Ohu9NSWs3Je8U~6789012
+Asma Lmnawar~3P3OCB20KqjdkpIP8fnTq3~12
+Asta Kask~5rGLwYZPJr2rUTiDk5JoWX~901
+Aster Aweke~6oCxgUP6Vdx3YIJb59Ia0L~89012
+Astor Piazzolla~7dsugSamBB7enWE2IrlbFg~9012
+Astral Projection~~6
+Astrid Sonne~~12
+Astrix~3dUltShd2gJQc98Kc7Syit~012
+Atahualpa Yupanqui~~5789012
+Aterciopelados~3MqjsWDLhq8SyY6N3PE8yW~9012
+Augustus Pablo~5WwEQwX3ruZofwDDqtOXwI~789012
+Austra~1o43SzzuLoyOxqThmp7s0g~12
+Auðn~~12
+Avalon Emerson~4yrO1N273PlTaixa4BNwBz~12
+Avatar~4jpaXieuls7LVzG1uma5Rs~012
+Avicii~1vCWHaC5f2uS3yhpwWbIA6~12
+Avishai Cohen~5wu05jGsVMAFHYMYHqCB9l,7pLCGEFmIawVDA35Up9OSG~9012
+Awich~0FnDCrmcQT8qz5TEsZIYw5~012
+Axwell~1xNmvlEiICkRlRGqlNFZ43~012
+Axwell /\\ Ingrosso~~1
+Aya Nakamura~7IlRNXHjoOCgEAWN5qYksg~12
+Ayliva~2rEVnwCPBeGkWMv425KoG1~2
+Ayra Starr~3ZpEKRjHaHANcpk10u6Ntq~2
+Aziz Sahmaoui~2MyGX3OGQZIkztt1Rx2dNF~12
+Aşık Veysel~7rVsiFwBEEmTNoStle68F3~9012
+B.B. King~5xLSa7l4IV1gsQfhAMvl0U~69012
+BABYMETAL~630wzNP2OL7fl4Xl0GnMWq~12
+BAD HOP~~12
+BADBADNOTGOOD~65dGLGjkw3UbddUg2GKQoZ~12
+BAND-MAID~5Wh3G01Xfxn2zzEZNpuYHH~12
+BIGBANG~4Kxlr1PRlDKEB0ekOCyHgX~012
+BLACKPINK~41MozSoPIsD1dJM0CLPjZF~12
+BNK48~0A7q0U0IEdNOHWnQpMRQdD~12
+BROODS~5r5Va4lVQ1zjEfbJSrmCsS~12
+BTS~3Nrfpe0tUJi4K4DXYWgMUX~12
+BaBa ZuLa~~9012
+Baaba Maal~49z6oAiD2RpyUf5yLJs7Nf~912
+Bab L' Bluz~~2
+Baba Zula~~9012
+Babasónicos~2F9pvj94b52wGKs0OqiNi2~9012
+Babes Wodumo~3jfVtv9mWfW0c5b3Fx440e~12
+Bad Balance~~9012
+Bad Gyal~4F4pp8NUW08JuXwnoxglpN~12
+Badshah~0y59o4v8uw5crbN9M3JiL1~12
+Baek Ji Young~~012
+Baest~4UtjZRQc6qXhAd1kqyLvqp~12
+Bahamas~4C50EbCS11M0VbGyH3OfLt~12
+BaianaSystem~~012
+Bailatino~~01
+Baiuca~2GSXsSy3YzWsp4BXfSGucS~12
+Bajofondo~43RFHTd73eBSSdLOPRb4ZG,4Wk0MW9d5uu6WbAgRCuH4O~012
+Ball Park Music~1ououJVWgWsHWMYDLvT7sH~12
+Ballaké Sissoko~~012
+Balthazar~4oMBP1OWXtmxyDhAj2aRyQ~12
+Banco del Mutuo Soccorso~~789012
+Banda Black Rio~~012
+Barbara~4TNiKyCX2oCvdo1sTgHcRw~012
+Bareto~5piEbDj9Q4qiZvNO8Gktv7~12
+Barış Manço~3eVuump9qyK0YCQQo4mKbc~6789012
+Basement Jaxx~4YrKBkKSVeqDamzBPWVnSJ~9012
+Basta~7as5DY4Rz9jac9tgoTrj9H~012
+Bathory~6rBvjnvdsRxFRSrq1StGOM~890
+Batushka~4JbGNRHZzUZLWOWMTIXRdw~
+Bawrut~15naE0RS2asDfn93USLJqV~12
+Bazart~3kcwSBHk3lMgHMHuxjJLNZ~12
+Beastwars~~12
+Bebeshito~~2
+Bedoes 2115~0LX2VNf5w4iOHW1yyIqb74~12
+Beenie Man~4L3GTE04bW5N7azA9QPhjA~9012
+Beenzino~7IrDIIq3j04exsiF3Z7CPg~12
+Beginner~4XkhEirR2JZT4fncyOxxtf~901
+Behemoth~1MK0sGeyTNkbefYGj673e9~9012
+Bel Canto~5Bz8k8phXRsAtBB6xrIR83~89012
+Ben Howard~5schNIzWdI9gJ1QRK8SBnc~12
+Ben Klock~1vJHfCreWAS46V8RZ67ojo~012
+Benee~0Cp8WN4V8Tu4QJQwCN5Md4~12
+Benjamin Biolay~26Kq9bSJsElA93PflKEB1A~012
+Benny Benassi~4Ws2otunReOa6BbwxxpCt6~012
+Benny Moré~~59012
+Berry Sakharof~2wp6i8BxLF3UrF1J3LY4WC~89012
+Bettie Serveert~~9012
+Betty G~~12
+Beyoncé~6vWDO969PvNqNYHIOW5v0m~012
+Bicep~73A3bLnfnz5BoQjb4gNCga~12
+Big Soto~~12
+Big Thief~5QdyldG4Fl4TPiOIeMNpBZ~12
+Bilderbuch~2ErWLckuGFl84nGmg5fwyG~012
+Billie Eilish~6qqNVTkY8uBg9cP3Jd7DAH~12
+Billkin~2a727ekkPaUHk0bMifk7fj~2
+Binomio de Oro~~789012
+Biosphere~~9012
+Bismillah Khan~~8902
+Bizarrap~716NhGYqD1jl2wI1Qkgq36~12
+Bjarki~~12
+Björk~3HDfNAh4MpiptvaJP9We0w,7w29UYBi0qsHi5RTcv3lmA~9012
+Black Box~6tsRo8ErXzpHk3tQeH6GBW~9012
+Black Coffee~6wMr4zKPrrR0UVz08WtUWc~9012
+Black Country, New Road~3PP6ghmOlDl2jaKaH0avUN~12
+Black Flag~5Mhs3Eu8lU6sRCtRYsmABV~801
+Black Flower~3sWzPqn412qggAJRtI6Bvz~12
+Black Panther~0zj66XhQP4EPkat7XkBYL0~012
+Black Sabbath~5M52tdBnJaKSvOpJGz8mfZ~789012
+Black Sherif~2LiqbH7OhqP0yuaG8VL1wJ~2
+Bladee~2xvtxDNInKDV4AvGmjw6d1~12
+Blessd~1TA5sGRlKUJXBN4ZyJuDIX~12
+Blond:ish~6zsJjoCtL1WByG0VsuFWzR~12
+Bloodywood~4HFpzehKjow2WqU4EJ6Wy9~12
+Blur~7MhMgCo0Bl0Kukl93PZbYS~9012
+Bob Dylan~74ASZWbe4lXaubB36ztrGX~6789012
+Bob Marley & The Wailers~2QsynagSdAqZj3U9HgDzjD~79012
+Bob Sinclar~5YFS41yoX0YuFY39fq21oN~9012
+Boef~~12
+Bokani Dyer~~12
+Bomba Estéreo~5n9bMYfz9qss2VOW89EVs2~012
+Bomrani~1E1jUKktEqVhVfJ79nzqKy~12
+Bon Iver~4LEiUm1SRbFMgfqnQTwUbQ~012
+Bonde do Tigrão~~012
+Bonobo~0cmWgDlu9CwTgxPhf403hb~012
+Booba~58wXmynHaAWI5hwlPZP3qL~012
+Boogarins~~12
+Boris~3EgMK920cIH5aLxFnJ6zSi~9
+Botnleðja~~901
+Boys Noize~~012
+Brad Mehldau~2vI9KFm0fwSfPrpEgOeIbq~79012
+Bratty~~12
+Breakbot~0iui2Be5CP8EWxvHYsVspL~12
+Brenda Fassie~07Pw9XQo0hIwtKRrBwo0Rl~9012
+Brent Faiyaz~3tlXnStJ1fFhdScmQeLpuG~12
+Brian Eno~7MSUfLeTdDEoZiJPDSBXgi~9012
+Bring Me The Horizon~1Ffb6ejR6Fe5IamqA5oRUF~012
+Britney Spears~26dSoYclwsYLMAKD3tpOr4~9012
+Brodka~4D22jVMhvZgzvt8Hh9AcKY~012
+Broken Social Scene~7lOJ7WXyopaxri0dbOiZkd~012
+Brunori Sas~~012
+Bryan Adams~3Z02hBLubJxuFJfhacLSDc~89012
+Bríet~6opz1Ax3VqCmeQBGax1erx~12
+Buddy Guy~2gCsNOpiBaMNh20jQ5prf0~5689012
+Buddy Holly~3wYyutjgII8LJVVOLrGI0D~9012
+Budka Suflera~~89012
+Buena Vista Social Club~11kBu957KTYoAltZHDm8gW~912
+Buerak~2L1ldSV7eVssSmGfPAZyKc~
+Bugge Wesseltoft~4p35pLn1lRgqoVVsnqNZEK~9012
+Bugzy Malone~4Dokdwa3WB7ilQ2c2qvIBL~12
+Bulat Okudzhava~0ZahzpqsK9YXqiThUYRcx5~7801
+Buntspecht~2oblUaHZixbcEIQR9Jhrcj~12
+Burak Yeter~4ON1ruy5ijE7ZPQthbrkgI~012
+Buraka Som Sistema~6zUiRChNyL3HEezOd1Wjam~012
+Burgerkill~77X41f0zoHXGhC3a3UvdJk~012
+Burial~0uCCBpmg6MrPb1KY2msceF~012
+Burna Boy~3wcj11K77LjEY1PkEazffa~12
+Burning Spear~6qaKS0nzGP4hfjl4aFZmEU~901
+Buttechno~~12
+Buzzcocks~2DxlS3lTLFIq70S7ap5H3y~89012
+Bárbara Bandeira~4zhMand4AowXuUz4VpGiTJ~12
+Bárbara Tinoco~10okQWuBo3LEA8HSZ1VUMT~12
+Büyük Ev Ablukada~~12
+Błoto~~2
+C. Tangana~5TYxZTjIPqKM8K8NuP9woO~12
+C.J. Bolland~51OKtNtm24ALAjAHBMiFng~9012
+C4 Trío~~012
+CCCP Fedeli alla linea~18cezosJ2J9c3XZ7uVmMf0~
+CHAI~0NZsNnETGPWLKJj2Y0vpBx~12
+CHIC~0Xf8oDAJYd2D0k3NLI19OV~7012
+CHVRCHES~3CjlHNtplJyTf9npxaPl5w~12
+CMAT~3VBNIRx1LxVdRqOiPgkLwv~2
+CRO~3utZ2yeQk0Z3BCOBWP7Vlu~12
+Ca7riel & Paco Amoroso~6I8TDGeUmmLom8auKPzMdX~12
+Caballero & JeanJass~~12
+Caetano Veloso~7HGNYPmbDrMkylWqeFCOIQ~6789012
+Café Tacvba~09xj0S68Y1OU1vHMCZAIvz~9012
+Caifanes~1GImnM7WYVp95431ypofy9~89012
+Cairokee~2GVksDv9UpY60i4CvytrZK~12
+Calcutta~582KhTHEVOONNQLmQ5612r~12
+Camané~~012
+Camarón de la Isla~~012
+Camilo~28gNT5KBp7IjEOQoevXf9N~012
+Can~4l8xPGtl6DHR2uvunqrl8r~8012
+Candelabro~~2
+Capicua~58jMhidjL2mOrbEI3D0RTZ~712
+Capitão Fausto~~12
+Capo Plaza~5SulO4l40qDuV9zUGLZx7n~12
+Car Seat Headrest~5PbpKlxQE0Ktl5lcNABoFf~12
+Carabao~~89012
+Carach Angren~7sJC2WkTzn7gqUhVfP9sOm~12
+Caramelos De Cianuro~34OLInsXImlQpjzmQw9Wd3~012
+Caribou~4aEnNH9PuU1HF3TsZTru54,4nhvb6x9ZhPiYCzrHDNia9~012
+Carl Craig~17dbJyUCrxh4I7iyUrjaHU~012
+Carla Morrison~0XK6kT7xcZAlcYrNjOgzJe~12
+Carlos Vives~4vhNDa5ycK0ST968ek7kRr~9012
+Carlos do Carmo~5SSP8GEspuEnzFcvJGABPR~7012
+Carly Rae Jepsen~6sFIWsNpZYqfjUpaCgueju~12
+Carminho~~012
+Carolina Deslandes~6xolQjWFT24ykWke55u9fU~12
+Carolina Durante~2BVE7Pqd8kxv9xEsuvoJoE~12
+Carsick Cars~~12
+Cartola~0RSWHhBUwW7lhCqXqxKxWN~0
+Casper~6UDhlW8uEVBBrqHS3RrKuv~12
+Cassiano~23E2hrdvZnKUYpNZRIxhjx~712
+Cassius~4sf3QZW8a3xZ14IGsOAzoy~912
+Cassper Nyovest~~12
+Caterina Barbieri~5P9sPzKeZ0A6OEe3hQAR0v,61WgG5fz5ilJrMne7tE1zu~12
+Catz 'n Dogz~~012
+Celeste~49HlOY4gkHqsYG9GCuhkcc~12
+Celestine Ukwu~~7012
+Celso Piña~~012
+Cem Adrian~2AWUCT9xtcvkjpFq1ZgpPj~012
+Cem Karaca~1lIbZfJvMQRqzhtCQsg5EI~679012
+Cengiz Kurtoğlu~~9012
+Central Cee~5H4yInM5zmHqpKIoMNAx4r~12
+Ceza~28Qbi9jTj2eej21P2mImZI~012
+Cezinando~504cl42JQLRqlZddfZ3S4z~12
+Chaartaar~3juum1Huev3gBqWuTfHzML~12
+Chabuca Granda~~6012
+Chalino Sanchez~~9012
+Chancha Vía Circuito~6E8vZ5lkpXbXlkgHhbVJSl~012
+Chango Spasiuk~0qGRkfnUqWeG49vbCv6rMY~89012
+Channel Tres~~12
+Chappell Roan~7GlBOeep6PqTfFi59PTUUN~12
+Charles Aznavour~2hgP9Ap2tc10R5jrQaEpMT~9012
+Charles Bradley~462T0buQ5ScBUQCRpodDRf~1
+Charli xcx~25uiPmTg16RbhZWAqwLBy5~12
+Charlotte Day Wilson~3GQboECxDT1xqPPWC30p7v~12
+Charlotte de Witte~1lJhME1ZpzsEa5M0wW6Mso~12
+Charly García~3jO7X5KupvwmWTHGtHgcgo~89012
+Chase & Status~3jNkaOXasoc7RsxdchvEVq~012
+Chava Alberstein~~6789012
+Chavela Vargas~~901
+Che Fu~~9012
+Cheb Mimoun El Oujdi~~9012
+Cheb Rayan~~12
+Cheikh Lô~6CFWXwqEBUi0UFoIIxmg9h~9012
+Chico Buarque~6tOsSffQQIXmK8TqsDck8t~6789012
+Chico Trujillo~6Hs8U0JO2nacXFG4kp15Co~12
+Chief Stephen Osita Osadebe~~89012
+Chihei Hatakeyama~4G1ZsxfEEztbE1VcnNInPg~012
+Chinese Football~65qWysYTXcTL8nqZzg84Hk~12
+Chris Stapleton~4YLtscXsxbVgi031ovDDdh~12
+Christian Nodal~0XwVARXT135rw8lyw1EeWP~12
+Christine and the Queens~04vj3iPUiVh5melWr0w3xT,4fWWr45mgLHAV8DPJR3vdW~12
+Christone "Kingfish" Ingram~5jMGnqJkgPaiJzwy5bOcYX~12
+Christopher~3zDRCqOhJXJfS2YWOEwGMC~12
+Chrisye~2NteKKMj3takKR3ABTd279~902
+Chromeo~2mV8aJphiSHYJf43DxL7Gt~012
+Chronixx~2oZcMYiKpjaA2Et5mU3RPP~12
+Chucho Valdés~~79012
+Chuck Berry~293zczrfYafIItmnmM3coR~678012
+Cimafunk~~12
+Cindy Lee~0TZExq5Dma8hecEIAKwQYA~2
+Clannad~0BkAYxgwF9VQiid4wI07yJ~89012
+Clap! Clap!~~12
+Clara Luciani~2oVrruuEI0Dr2I4NvLtQS0~12
+Cleo Sol~~12
+Cliff Richard~2nvKpWcP8etYTq4JrRiUiy~89012
+Cluster~~9012
+Cocteau Twins~5Wabl1lPdNOeIn0SQ5A1mp~890
+Coez~~12
+Colapesce~2KX2VLr3Eu6sn6EtxzCtvf~12
+Cold Chisel~1VcbchGlIfo3Gylxc3F076~8901
+Colde~~12
+Compay Segundo~2wpr4ILskkRzPBGodmbMs1~9012
+Conan Osiris~4oYolWgvQmCnjrvVNTymlf~12
+Concha Piquer~~9012
+Confetti's~0QqL7lw3m7HXa7OMyyCxil~9
+Confidence Man~0RwXnFrEoI8tltFvYpJgP6~12
+Conociendo Rusia~~12
+Cornelis Vreeswijk~5B38ZGYpd0msq1LKOyz2r9~6701
+Cornelius~2vJObElaIZWYDLpiXiJMo9~9012
+Cosmo~09LxneoTmRpuN3Jp8Ut4EX~12
+Courtney Barnett~4OOlG5eBXSkSAAEeKjJb5Y~12
+Cream~74oJ4qxwOZvX6oSsu1DGnw~89012
+Creepy Nuts~0pWR7TsFhvSCnbmHDjWgrE~12
+Criolo~~12
+Cris Mj~1Yj5Xey7kTwvZla8sqdsdE~12
+Cruel Santino~~12
+Crush~6aLdhHUqgdKE86xbtNmY8g~12
+Crying Nut~~9012
+Cui Jian~1cUYiXxia1CUsYP51gsDeh~82
+Culoe De Song~~012
+Cut Copy~4EENT7N7rCBwrddM3s0vFS~012
+Czesław Niemen~6VDUKPL50LjK2upB0R3SXE~
+Cécile McLorin Salvant~6PkSULcbxFKkxdgrmPGAvn~12
+D'Angelo~336vr2M3Va0FjyvB55lJEd~012
+D-A-D~2I6gQ8HicF6er2NgjfkwGd~9012
+DAF~4KtyUYo9zaM9YggIVc7uxx~012
+DDT~~9012
+DI-RECT~~012
+DIR EN GREY~2chIKEHttAraQMIqha1XKg,3kNqzLmW33fQIfmZ1OfqMA~012
+DIVINE~~912
+DJ Arana~~2
+DJ Diaki~~2
+DJ Lag~1svX5cMlY22N60RxwzeJNO~12
+DJ Maphorisa~0mMqD2uqwvCjFvlzo6ayGi~12
+DJ Marfox~~12
+DJ Nigga Fox~~12
+DJ Stingray 313~~2
+Da Weasel~~01
+Daara J~~0
+Daara J Family~~12
+Daft Punk~4tZwfgrHOc3mvqYlEYSvVi~9012
+Dagny~6Paz0vXJJ9bCPf0fEm3qzg~12
+Daithí~~12
+Daler Mehndi~6wa1AsxB9oJP7lwNSmbcYx~9012
+Damas Gratis~~012
+Damian Marley~3QJzdZJYIAcoET1GcfpNGi~012
+Damso~2UwqpfQtNuhBwviIC0f2ie~12
+Daniel Caesar~20wkVLutqVOYrc0kxFs7rA~12
+Daniele Silvestri~~9012
+Danny Ocean~5H1nN1SzW0qNeUEZvuXjAj~12
+Daria Zawiałow~0tdKRrbItnLj40yUFi23jx~12
+Darkthrone~7kWnE981vITXDnAD2cZmCV~9012
+Daughters of Glorious Jesus~~9012
+Dave~6Ip8FS7vWT1uKkJSweANQK~12
+Dave Dobbyn~~89012
+Davichi~~012
+David Bowie~0oSGxfWSnnOXhD2fKuz2Gy~6789012
+David Dallas~~012
+David Guetta~1Cs0zKBU1kc0i8ypK3B9ai~012
+David Helbock~~12
+Davido~0Y3agQaa6g2r0YmHPOO9rh~12
+Davina Michelle~6OG9fZ1LKXyL0hShRmmnq1~12
+Dawid Podsiadło~6EB8VE9f7Ut6NOgviN6gDW~12
+Dawit Tsige~~12
+Daymé Arocena~6LcWO77VeIUPqNY22N3fI0~12
+Daði Freyr~3Hb64DQZIhDCgyHKrzBXOL~12
+De Staat~4rZJKub3qA5t1yYcT3qmm4~012
+De/Vision~~9012
+Dead Kennedys~30U8fYtiNpeA5KH6H87QUV~80
+DeadSquad~2By8ec9DQOnN2aiiFyrQ82~012
+Deafheaven~~12
+Deathprod~~9012
+Delorean~4llqCChMq4zPzCB84OrTck~012
+Dengue Dengue Dengue~~12
+Denise Chaila~2VjvDoPMZvWItuivXdoe5Y~12
+Denny Caknan~3Gr3opnAGpJiTowsTyJFWG~12
+Depeche Mode~762310PdDnwsDxAQxzQkfX~89012
+Dermot Kennedy~5KNNVgR6LBIABRIomyCwKJ~12
+Derrick May~~012
+Derya Yıldırım & Grup Şimşek~~12
+Desmond Dekker~1FcB6xMihhP9Hb6AdGVbWe~78912
+Desorden Público~0kyQwKHCZnKE7kTXkxXjrB~012
+Despina Vandi~4aJpTCLUTPTeXfn3c9r9F0~012
+Dewa 19~~912
+Dewa Alit~~2
+Dezerter~4qvXg7WxzF9JImuoRt3yGl~89012
+Diamante Eléctrico~~12
+Diana Hamilton~~12
+Diana Krall~5z1VAFwT35EVvCp1XlZZuL~9012
+Didier Awadi~~12
+Die Antwoord~6urkHDoIVO1WO8vNIwcJmM~12
+Die Fantastischen Vier~748dDObrUoBetes0pLj788~9012
+Die Nerven~7rdm7IB4LaHSy1PvRzXnmc~12
+Diego Schissi Quinteto~~12
+Diljit Dosanjh~2FKWNmZWDBZR4dE5KX4plR~012
+Dillaz~~12
+Dillom~4cJD9t5QBFTUQcd3xfbOb2~12
+Dima Bilan~19rplJ3Uh67C1fNAwq7ohw~
+Dimensión Latina~~789012
+Dimitri from Paris~5Il27M5JXuQLgwDgVrQMgo~012
+Dimmu Borgir~6e8ISIsI7UQZPyEorefAhK~9012
+Dina El Wedidi~4dejJ4Gg0YVjWRUdfpF3yA~12
+Dina Páucar~7s3YtWmP1OMVh8dDsNl5XZ~9012
+Dina Ögon~55Juru3AZOT8GrCxOaV3EI~2
+Diodato~2QWrpLRDeBD1NwWAsytBRi~12
+Diogo Piçarra~3tOS3iTJSHwowFPRdR4Wsf~12
+Diomedes Díaz~66NweiA3nU84k1S3SZdTSG~79012
+Dip Doundou Guiss~~12
+Disclosure~5kEMsZhrbCQcl5Zzv0VIpY,6nS5roXSAGhTGr34W6n7Et~12
+Distruction Boyz~~12
+Dizzee Rascal~0gusqTJKxtU1UTmNRMHZcv~012
+Dizzy Dros~~12
+Django Reinhardt~5Z1XZyEFY0dewG8faEIiEx~79012
+Djonga~204IwDdaHE4ymGk9Kya2pY~12
+Dlala Thukzin~~12
+Doe Maar~~78901
+Doechii~4E2rKHVDssGJm2SCDOMMJB~12
+Dolly Parton~32vWCbZh0xZ4o9gkz4PsEU~56789012
+Dom Dolla~205i7E8fNVfojowcQSfK9m~12
+Don Bigg~4h4gnapBHEWZMVzjeZ2Ywl~012
+Donna Summer~2eogQKWWoohI3BSnoG7E2U~789012
+Donovan~6vLlQYujOujIrm7zAKzEdG~6801
+Dorian~05HkJZWoc5vqKeHVIZF2s0~012
+Douzi~~012
+Dr. Peacock~4RbUYWWjEBb4umwqakOEd3~12
+Dr. Victor Olaiya~~1
+Dragon~622HMYOaiqowUmcd5t3b7t~012
+Drake~3TVXtAsR1Inumwj472S9r4~012
+Drangsal~16rfiZrUbpoIJKqvJjbOk1~12
+Drexciya~3KcV1kKG7Y0Gq7xPAGVjkZ~901
+Drunken Tiger~~01
+Dry Cleaning~7DlD7rLG9MKuvXtTeACzkO~12
+Dua Lipa~6M2wZ9GZgrQXHCFfjv46we~12
+Duki~1bAftSH8umNcGZ0uyV7LMg~912
+Dungen~5d7hcYqz8bVY6Kt3bhjd3d~012
+Durand Jones & The Indications~~12
+Dusty Springfield~5zaXYwewAXedKNCff45U5l~9012
+Dynamic Duo~~012
+E.T. Mensah~~5790
+EABS~~12
+ECHT!~5QVpBddRLx04sLx4pwsiei~0
+Ebba Grön~~81
+Ebenezer Obey~~7812
+Ebi~3pI1XXzzKOYdYCLWurc2Ky~89012
+Ebo Taylor~2gR0iQTVBPHDKiNn1Kq8HI~12
+Ed Is Dead~~12
+Ed Maverick~~12
+Ed Sheeran~6eUKZXaKkcviH0Ku9w2n3V~12
+Eddy K~~012
+Eden Ben Zaken~~12
+Edis~1AM52XHXnWAEqnQwpxTLWm~12
+Eduard Artemyev~0MiJVAtMX8g494r2i1FDwm~682
+Edwin Rosen~1r93D0anfnfL4M7tYTce0J~2
+Eefje de Visser~33KABng8GO42ojFJVcABxQ~12
+Efek Rumah Kaca~3uSvD31crYEsBLuiAFD02b~012
+Efterklang~3DL71JYSG6VREkmLSzfWhU~012
+Ehab Tawfik~7AuBGlcUaHok37yr6u963C~
+Einár~0kKygNaCQjqVLrImIftRDJ~12
+El Guincho~1oMiDFyAgmIzw9ZBQYHOJI~012
+El Mató a un Policía Motorizado~5rLsN2LxYaEPLa1N7I2mPB~012
+El Taiger~4PFgfReja3r59JaekHpeuf~12
+El Tri~3HgZDevp7GspkLUAa5cKne~89012
+ElGrandeToto~4BFLElxtBEdsdwGA1kHTsx~12
+Electric Callboy~1WNoKxsp715jez1Td4vthc~12
+Electric Indigo~~12
+Eleftheria Arvanitaki~~012
+Elegante & La Imperial~~12
+Elena Rose~0zO8yNnw5GQgutcIyXfGBY~012
+Eliades Ochoa~~9012
+Elis Regina~0yFvXd36g5sNKYDi0Kkvl8~6789012
+Elisa~2ARH58Hit3yC6ziGdhma23,4OHjjyG5kNKmDDXeepRR4i~012
+Elissa~68rvMwPL0yMbYR5cv0pzCR~012
+Ellen Allien~5lsC3H1vh9YSRQckyGv0Up~012
+Elodie~7GgpsUpkj3olseoaTY7TEY~12
+Elton John~3PhoLpVuITZKcymswpck5b~789012
+Elvis Presley~43ZHCT0cAZBISjO8DG9PnE~5679012
+Elvy Sukaesih~0yXW1N9QI9cp5Lw2Wdle8Q~89012
+Emicida~2d9LRvQJnAXRijqIJDDs2K~12
+Emilíana Torrini~08j69Ndyx1P7RLO3Janb5P~9012
+Emperor~6jPWrSmxOd9mj7Xaj4EP2Y~901
+Enjambre~~12
+Ennio Morricone~1nIUhcKHnK6iyumRyoV68C~6789012
+Enrico Rava~0NLlZlYs28ClkYXasvqmjy~789012
+Enrique Morente~4rJk8GmrNf1g07EsuoZSzJ~679012
+Enslaved~2HmtB6wVRRi3z0JwZHtkiD~9012
+Entombed~2pnezMcaiTHfGmgmGQjLsB~9012
+Enya~6uothxMWeLWIhsGeF7cyo4~8901
+Epica~5HA5aLY3jJV7eimXWkRBBp~012
+Epik High~5snNHNlYT2UrtZo5HCJkiw~01
+Erika de Casier~1nIJEqPyIj5qutlgWNmQB0~12
+Erkan Oğur~~9012
+Erkin Koray~4o3Nv2BAyoZkyGaRXv4rT3~78912
+Eruca Sativa~2RPNbhguRnI9uqahGYcUc6~12
+Esbjörn Svensson Trio~3HJzLaMbS0jMabxS3wttGk~901
+Eskorbuto~3AXQ8iTveAp1uA5NlbK8qb~89012
+Esther Ofarim~0G8JL8AMaRc50OwZz7YsFE~7912
+Estopa~5ZqnEfVdEGmoPxtELhN7ai~012
+Estrella Morente~~012
+Etyen~~12
+Eva Ayllón~6AQFORISOneOZkh6r1sGS2~9012
+Extremoduro~3bgsNtcf5d5h9jbQbohfBK~901
+Eyal Golan~54jZWpivOTllo1afYNSx5U~69012
+Ezhel~6LnJKrtFnTEGdbWQ2riWCL~12
+Ezra Collective~~12
+F.HERO~~12
+FACE~2z20q6EEfm6w6PiIKsgtb3~12
+Fabri Fibra~7u710e44HW3K7A5eTnRqHC~012
+Fabrizio De André~19HiWVd2g0XyJstBsbW2Qm~78901
+Fairport Convention~2LIdnZDzySb04oH40be1fR~59012
+Fairuz~~789012
+Falco~0hLd40hVpRDGENe4KGZLnW~89012
+Fantastic Negrito~5QXLMdpKeByOo5ypH9gT13~12
+Fantastic Plastic Machine~~0
+Farhad Mehrad~5dOnuILcq3uFLKaBMIFokr~2
+Fast Animals and Slow Kids~~12
+Fat Freddy's Drop~32lo0J8u6KZJTwBOIBrdYS~012
+Fathy Salama~~92
+Fatoumata Diawara~4G5ZJny3HvX6Il7eHVfnNC~12
+Faust~4yBBNmdvVaoPEnr2lt14q7~012
+Faye Wong~3df3XLKuqTQ6iOSmi0K3Wp~9012
+Federico y Su Combo Latino~~62
+Feid~2LRoIwlKmHjgvigdNGBHNo~12
+Fela Kuti~5CG9X521RDFWCuAhlo6QoR~7012
+Felipe Peláez~6dexNK5MjEL8UvmA5MjSgg~012
+Femi Kuti~~9012
+Ferdi Tayfur~6WLkcqDXHgfe80TNMH1C5z~6789012
+Ferry Corsten~2ohlvFf9PBsDELdRstPtlP~12
+Feu! Chatterton~538TfjnJpRXI80MHYWfKlo~12
+Fever Ray~3INenpUUC3MueDs5ShbWZi,5hE6NCoobhyEu6TRSbjOJY~012
+Fire! Orchestra~~12
+Firewind~70I9vE7YTwKmelfEplXc5r~012
+First Aid Kit~21egYD1eInY6bGFcniCRT1~012
+Fitness Forever~~012
+Fleet Foxes~4EVpmkEwrLYEg6jIsiPMIb~012
+Flor Pucarina~~67892
+Flower Travellin' Band~~912
+FloyyMenor~7CvTknweLr9feJtRGrpDBy~2
+Flume~6nxWCVXbOlEVRexSbLsTer~12
+Flunk~1Tz1kM5vFyBpzD22fHW609~012
+Flying Lotus~29XOeO6KIWxGthejQqn793~012
+Foals~6FQqZYVfTNQ1pCqfkwVFEa~012
+Focalistic~2GJMSZ7M3D0KyyKRhYgWju~12
+Focus~0ifzzRKdmtgaHy9cfnnyCR~7012
+Folamour~~12
+Fontaines D.C.~3SXwqSqAoBz9WCI9PDQzY6~12
+For a Minor Reflection~~01
+Four Tet~0KaEJ43f2yXojdnZkCsz2y,1TIbqr0x8HoKzKBNtNN8wf,3IClDoHNFHx3lYOjGlDh2v,4HcUiDJk4PN2Ac2b1ZJT3E,5ZzXaAuivVXuQaHCaRuxlD,7Eu1txygG6nJttLHbZdQOh,7nwdEDnfgNpPhWQCXX3KSx~9012
+France Gall~22HVxZPA6UhBp8wahxDA6I~789012
+Francesco De Gregori~16FJYC4FqKhZXiXIzMI4ul~789012
+Francisca Valenzuela~2piHiUbXwUNNIvYyIOIUKt~012
+Frank Ocean~2h93pZq0e7k5yf4dywlkpM~12
+Frank Sinatra~1Mxqyy3pSjf8kZZL4QVxS0~6789012
+Frankie Hi-Nrg Mc~~9012
+Frankie Knuckles~63yl9nDNrHpiAYGlNJxxjc~012
+Françoise Hardy~7x3f7c0fBanNlQwpx1255g~679012
+Fred again..~4oLeXFyACqeem2VImYeBFe~12
+Frenna~6m1LYS5NQonxjOcQFPQOb5~12
+Frente Cumbiero~~012
+Freshlyground~7AcV1lk8Zrgo1691PDWEle~012
+Front 242~2tyMOS8xKREgpEwHnLc6EX~89012
+Froukje~0uBVyPbLZRDNEBiA4fZUlp~2
+Fruko y Sus Tesos~5aAlzehdUM14I4ppq24Xob~78012
+Fujii Kaze~6bDWAcdtVR3WHz2xtiIPUi~12
+Future~1RyvyyTE3xzB2ZywiAwp0i,7FAnawAJI7lHt4s1Ohde8w~12
+Fuyumi Sakamoto~55j8oSKnH8ni3P2FaNUwjP~012
+G.E.M.~7aRC4L63dBn3CiLDuWaLSI~12
+GAI~37EUUUGKMLP6KSKrN9q39m~812
+GDRN~1FvIWbYLm8dBezbdjucrZb~12
+Galantis~~12
+Gamelan Salukat~~2
+Gang Of Four~3AmWjMXXtBJOmNGpUFSOAl~7012
+Gang of Youths~142YBUGmLWCJigFLzgguf8~12
+Gangway~6YVY310fjfUzKi8hiqR7iK~912
+Garmarna~~9012
+Gary Clark Jr.~01aC2ikO4Xgb2LUpf9JfKp~12
+Gasolin'~0e7UgnX6ObqqX5EcMeuA0E~7902
+Gaye Su Akyol~0VsS7WKuNEsKGNIWuiwSyZ~12
+Gazapizm~2boacFGRX1WIo7NFS8B0F2~12
+Gazebo~1Tzu45aHnn0Xz4msfhHRW1~89012
+Gazo~5gqmbbfjcikQBzPB5Hv13I~12
+Gazzelle~7KFOc3T4Xo8DVZt4PWw2qN~12
+Geese~0WCo84qtCKfbyIf1lqQWB4~2
+Geir Jenssen~~01
+Gemitaiz~4upwdFMlZBmQ68jP9jPzjK~12
+Genesis~3CkvROUTQ6nRi9yQOcsB50~6789012
+Genesis Owusu~1HvH97rzvCH6lfnLlgyfke~12
+Gente De Zona~2cy1zPcrFcXAJTP0APWewL~12
+Geolier~27LlKWxS3KXW7RRAxN5S8s~12
+George Michael~19ra5tSw0tWufvUp8GotLo~89012
+Georges Brassens~5UWyW1PcEM8coxeqg3RIHr~89012
+Gepe~1fHGzTSloWCtrlKfbLNVhM~012
+Gesaffelstein~3hteYQFiMFbJY7wS0xDymP~012
+Getatchew Mekurya~~70
+Ghali~3egWSWp7Y4FyCKIyvXbw7L~12
+Ghost~1Qp56T7n950O3EGMsSl81D~9012
+Gian Marco~2gDqGAadPIPiA7LtmNn74g~12
+Gianluca Petrella~~012
+Giannis Haroulis~~012
+Giannis Parios~0VdiPeofFxgXJGHHaEC8wy,6269Im2Jeu5eS4729GuGwx~012
+Gilberto Gil~7oEkUINVIj1Nr3Wnj8tzqr~789012
+Gilda~6Q6qTNC2rAegcR5QjzcRgE~9012
+Gilla Band~~12
+Gilli~2KbikmQKGiUPR2ARs1h0sq~12
+Gillian Welch~2H5elA2mJKrHmqkN9GSfkz~9012
+Girl in Red~3uwAm6vQy7kWPS2bciKWx9~12
+Girls In Airports~6rmNdcuNwzokE2TQaI0ubr~12
+Girls' Generation~0Sadg1vgvaPqGTOjxu0N6c~012
+Gisela João~6PHEevniO76JNRqHLVXWX5~12
+Glockenwise~0jL5iQmyh5HsvMWUnBZ7yW~12
+Gloria Gaynor~6V6WCgi7waF55bJmylC4H5~012
+Goblin~~89012
+God Bless~~89012
+Gojira~0GDGKpJFhVpcjIGF8N6Ewt~012
+Golden Earring~1iTlOqIrZy8DlvCPJY2sjS~812
+Goldie~2SYqJ3uDLLXZNyZdLKBy4M~9012
+Gong~47yvARr7dCOKqvjDVwfbf3,6XMrXO7Tr6Y9iWpKeoDyxU~679012
+Gonzalo Rubalcaba~~9012
+Googoosh~07L6XZ7QaTsZLP8jwLoFgY~89012
+Goran Kajfeš~~012
+Gordon Lightfoot~23rleGXVOVVgTk3xgtmfE4~89012
+Gorni Kramer~~6912
+Gran Coquivacoa~~7912
+Green Day~7oPftvlwr6VrsViSDV7fJY~9012
+Gregory Isaacs~6QHu71f8LLeT8n0GzfbYFc~789012
+Grigoris Bithikotsis~~012
+Grimes~053q0ukIDRgzwTr4vNSwab~12
+Grupo 5~0l8RtvcBMjeOqfgRSVo2d6~89012
+Grupo Cañaveral De Humberto Pabón~48zixAu4wMDZwpVbOenDU7~9012
+Grupo Niche~1zng9JZpblpk48IPceRWs8~89012
+Guaco~~6789012
+Guayacán Orquesta~2pZ81eCkqxemIjqqfE1fhE~789012
+Gucci Mane~13y7CgLHjMVRMDqxdx0Xdo~012
+Guitarricadelafuente~~12
+Gurdas Maan~~89012
+Gurriers~0bPAi2zCrxUrPBREWdetZ5~2
+Guru Randhawa~5rQoBDKFnd1n6BkdbgVaRL~12
+GusGus~5sL9uDMwceYHPknnCLAAwJ~9012
+Gusttavo Lima~7MiDcPa6UiV3In7lIM71IN~12
+Guè~7F2utINZ6tSokSiZTQBE27~12
+Gyakie~~12
+Gyedu-Blay Ambolley~~712
+H-Kayne~~012
+H. Takahashi~~12
+H.E.R.~3Y7RZ31TRPVadSFVy1o8os~12
+HATARI~3yX8kCojnUAJJ1eWGZT38j~12
+HVOB~~12
+HYUKOH~57okaLdCtv3nVBSn5otJkp~12
+Hadag Nahash~78u2puZeKJRYIfNHkx2Jdh~012
+Hadise~0wCKNMsqYasJBFVagjay49~012
+Haftbefehl~6ynopZPMBXcIGBI9M02Un5~12
+Hailu Mergia~0rsN9DKQhTCvkgbByOOBIm~12
+Hajja Hamdaouia~14N2SQ8AgV0ORdkE4zDwwk,18cmBeF0FNrAWYE9nmrdpl~
+Hakan Altun~~9012
+Hakim~1xCRJ0XrcQKEkjk50ILWbt~912
+Hamid El Kasri~~812
+Hamo Bika~054D7n62qxjhkfcBZhdRSI~12
+Hamza~5gs4Sm2WQUkcGeikMcVHbh~12
+Hania Rani~14YzutUdMwS9yTnI0IFBaD~12
+Hanumankind~4nVa6XlBFlIkF6msW57PHp~12
+Happy Asmara~1MkxiXtweBbWGY6WFWdiMx~12
+Happy End~5cE4zmLUDdmvlYp8TP1YRn~782
+Happysad~4NkE5k5xSRm6eVE7vMhqD6~012
+Hardwell~6BrvowZBreEkXzJQMpL174~012
+Hariprasad Chaurasia~7CozfB3IEACZpAelpwkUon~679012
+Haris Alexiou~4cgCxnsmy9kDcl3oA2BYRY~012
+Harmonia~0tHDVpPzMs1JqKTAuGQkQR~012
+Harold López-Nussa~~012
+Harry Styles~6KImCVD70vtIoJWnq6nGn3~12
+Hassan Hakmoun~~9012
+Hassan Shakosh~~12
+Hatikva 6~~12
+Hatim Ammor~32CwjdHMHSpEkC3UAyIwPp~012
+Havana D'Primera~~12
+Haviah Mighty~3UROQ34SGxV7h71Z3Gqp8u~12
+Hayedeh~5b1CDxqOGnXr5M1DUn2XQh~789012
+Heaven Shall Burn~4sy5qWfwUwpGYBnCKnwfcW~012
+Hedex~~12
+Heize~5dCvSnVduaFleCnyy98JMo~12
+Helena Paparizou~7D7k550IB6EszWmzVVCJSK~012
+Helene Fischer~7MzHPIXAqIOCnvK0sVY72W~012
+Helloween~4pQN0GB0fNEEOfQCaWotsY~89012
+Herbie Hancock~2ZvrvbQNrHKwjT7qfGFFUW~6789012
+Hernan Cattaneo~4mpJaw5y17CIN08qqe8EfB~9012
+Hetty Koes Endang~5EITOMadvjqpslJ4Y5j5z6~89012
+Hiatus Kaiyote~43JlwunhXm1oqdKyOa2Z9Y~12
+Hibari Misora~1m5pMY5blqJwdxJ7vqQtuN~89012
+Hichkas~2X90kCLyxyPeJ5nynJGbvT~02
+Highasakite~5awQWdBpLqN2KFVRN8w56T~12
+Higher Brothers~07ZhipyrvoyNoJejeyM0PQ~12
+Hikaru Utada~3cOksS0L23DEPJd3JwMuVs,7lbSsjYACZHn1MSDXPxNF2~012
+Hilltop Hoods~7dlqUnjoF2U2DkNDMhcgG4~012
+Hindi Zahra~6QncudMSOiKxYRIKRDks6S~1
+Hindia~51kyrUsAVqUBcoDEMFkX12~12
+Hinds~4piFCokRN13muTud5Y2lhz~2
+Hipsumhaps~~12
+Hiromi~7DeuppKQdCVhuWrzzCBBpc~012
+Hiroshi Yoshimura~1DGpHnPOpMYY780hcQHmPB~89012
+Hjaltalín~~012
+Ho3ein~5vVveQB8n4kETe67waTS3t~12
+Homayoun Shajarian~5Uj3HYkiz1cn32IPHMqhOy~012
+Honey Dijon~0XfQBWgzisaS9ltDV9bXAS~12
+Hossein Alizadeh~129o0b0q8hAgjrd7jDrbhP~89012
+Hot Chip~37uLId6Z5ZXCx19vuruvv5~012
+Howie Lee~5y2TmxjZITDjLsfUxjlkcD~12
+Howlin' Wolf~0Wxy5Qka8BN9crcFkiAxSR~79012
+Hozier~2FXC3k01G6Gw61bmprjgqS~12
+Hua Chenyu~7v7bP8NfcMYh4sDADEAy6Z~
+Hugh Masekela~1b3F5FI7TX4IWTNA4P1kWp~689012
+Husky~2nAUHbKI7TZShUwFpk6G08~12
+Hyph11E~~12
+Héroes Del Silencio~3qAPxVwIQRBuz5ImPUxpZT~89012
+I Cani~~12
+I.K. Dairo~~789012
+IAM~56Q6weEROZ1RsVrTak8Bm7~9012
+IDLES~75mafsNqNE1WSEVxIKuY5C~12
+INXS~1eClJfHLoDI4rZe5HxzBFv~89012
+IU~3HqSLMAZ3g3d5poNaI7GOU~012
+IZA~3zgnrYIltMkgeejmvMCnes~12
+Iba One~~012
+Ibeyi~5Q8NEHGX70m1kkojbtm8wa~12
+Ibrahim Maalouf~0NSO0g40h9CTj13hKPskeb~12
+Iceage~03hlOXqRyyXO3ectp3eEbU~12
+Icehouse~3IUisqn0mluZR0LITs8Sqk~012
+Ichiko Aoba~6ignRjbPmLvKdtMLj9a5Xs~12
+Icona Pop~1VBflYyxBhnDc9uVib98rw~12
+Idan Raichel~5EBnQEKoaiAk37Q7cfGrE1~2
+Igorrr~2p2uE4i92Dn4DkThfoKIB9~12
+Ihsan Al Mounzer~4ibaLZeQMMlBK2RfwfRp7w~8901
+Imelda May~6AnjHMqEAps8VJdHU8RykH~12
+In Flames~57ylwQTnFnIhJh4nu4rxCs~9012
+Indian Ocean~0Xbdgzdm7k9BJ5gUgmAkpy~012
+Indila~0FEJqmeLRzsXj8hgcZaAyB~12
+Infected Mushroom~6S2tas4z6DyIklBajDqJxI~9012
+Inhaler~6lyMYewq2SuTFIXgiv7OxH~12
+Innov Gnawa~~12
+Inti-Illimani~4cCVNFShP38zaKGuo8QSMN~9012
+Inul Daratista~~89012
+Irakere~~901
+Iron Maiden~6mdiAmATAx73kdxrNrnlao~9012
+Islam Chipsy~~12
+Islandman~3So3vlAfrEh2FbpvG7sxO4~012
+Ismaël Lô~4EBRPnSYtrfmwptEMOSCV8~890
+Isolation Berlin~37vi8sUkMSg3L9BTaMZRrv~12
+Israel Fernández~1Ix5ads4niaRP9TnT08gqI~012
+Ivri Lider~1L8QE7iUTf9330wcKxnieK~012
+Izal~2hazSY4Ef3aB9ATXW7F5w3~12
+J Balvin~1vyhD5VmyZ7KMfW5gqLgo5~12
+J. Cole~6l3HvQ5sa6mXTsMTB19rO5~12
+JC Reyes~~12
+JFDR~5Lg2eWJA2ZmMnZszOYPMCJ~12
+JID~6U3ybJ9UHNKEdsH7ktGBZ7~12
+JME~4IZLJdhHCqAvT4pjn8TLH5~012
+Jacek Kaczmarski~~01
+Jacques Brel~4RN2vlFWepLa46qQIU2PHs~689012
+Jacques Greene~0ygIgsjUzKivFgxgjQ9iV9~12
+Jada~2pobDPwk9fuzujz5YKKAVB~12
+Jaga Jazzist~~012
+Jakob Bro~~012
+James Blake~53KwLdlmrlCelAZMaLVZqU~012
+James Brown~7GaxyUddsPok8BuhxN6OUW~679012
+Jamie xx~7A0awCXkE1FtSU8B0qwOJQ~12
+Jan Garbarek~7MEyCD4G0Zl6kmikEAZsym~89012
+Jan Johansson~6DEfX2tZzx9iANmaErvLGf~69012
+Jane Bordeaux~~12
+Jane Remover~2rLGlNI6htigNxx172qxLu~2
+Jang Yoon Jeong~~012
+Jannabi~~12
+Jasad~~012
+Javiera Mena~6c0qylj1D1gqcUUN2P8Ofp~012
+Jay Bahd~~2
+Jay Park~4XDi67ZENZcbfKnvMnTYsI,560V34VwvDbDGdMMTCkXhF~12
+Jean-Luc Ponty~3SInttLnvf5G4Aa95aAYPr~789012
+Jean-Michel Jarre~5MhLmv7GgyjbxGqiIGasvT~7012
+Jeff Mills~2eIDAcLKnWc4D350YyzvgS~012
+Jeff Rosenstock~0wNZvrIMNUCs24G0wFg2D6~12
+Jeff Satur~~2
+Jefferson Airplane~2qFr8w5sWUITRlzZ9kZotF~6789012
+Jenny Hval~5eerVxtb9lY9p6D7m89Bs7~12
+Jere Klein~35oGZihZclGoTVuICPXRP9~2
+Jeremy Loops~0Dct2Gu0qEbgGRjfaxew8g~12
+Jessie Reyez~3KedxarmBCyFBevnqQHy3P~12
+Jesús Vásquez~~678912
+Jethro Tull~6w6z8m4WXX7Tub4Rb6Lu7R~689012
+Jil Jilala~~789012
+Joan Baez~1EevBGfUh3RSQSGpluxgBm~79012
+Joe Arroyo~7BFnoFhJjLWcsqmN3Hizqg~789012
+Joe Bonamassa~2SNzxY1OsSCHBLVi77mpPQ~012
+Joe Mettle~~12
+Joe T Vannelli~~9012
+Joe Zawinul~~89012
+Joey Boy~~901
+John Coltrane~2hGh5VOeeqimQFxqXvfCUf~69012
+John Francis Flynn~6Fk7AKTOKr4iB3Xth93KHX~2
+John Summit~7kNqXtgeIwFtelmRjWv205~12
+John Talabot~~012
+Johnny Cash~6kACVPfCOnqzgfEF5ryl0x~56789012
+Johnny Clegg~7idPv1alc0mcEhEsKlMV2O~891
+Jon Hopkins~7yxi31szvlbwvKq9dYOmFI~012
+Joni Mitchell~5hW4L92KnC6dX9t7tYM4Ve~6789012
+Joost~6s5ubAp65wXoTZefE01RNR~12
+Jorge & Mateus~1elUiq4X7pxej6FRlrEzjM~012
+Jorge Ben Jor~5JYtpnUKxAzXfHEYpOeeit~679012
+Joris Voorn~4jGpKAmwvU263l0tUh4xKU~012
+Jorja Smith~1CoZyIx7UvdxT5c8UkMzHd~12
+Joseph Capriati~~012
+José Afonso~~6792
+José Alfredo Jiménez~2T06whb4s6UiufL1j5Qtz9~6789012
+José González~6xrCU6zdcSTsG2hLrojpmI~012
+Joy Division~432R46LaYsJZV2Gmc4jUV5~789012
+Joy Orbison~0aIpJqqTLf683ojWREc5lg~012
+João Gilberto~77ZUbcdoU5KCPHNUl8bgQy~6901
+Juan Gabriel~2MRBDr0crHWE5JwPceFncq~789012
+Juan Vicente Torrealba~~6789012
+Juana Molina~76hliHkgP5eIbVqLT7NmQ3~012
+Juaneco y Su Combo~~12
+Juanes~0UWZUmn7sybxMCqrw9tGa7~012
+Juanito Valderrama~~56789012
+Judas Priest~2tRsMl4eGxwoNabM08Dm4I~89012
+Jul~3IW7ScrzXmPvZhB27hmfgy~12
+Julieta Venegas~2QWIScpFDNxmS6ZEMIUvgm~9012
+Juliette Armanet~61CPKXT0bcKj8MKTNTMOXa~12
+Julio Iglesias~4etuCZVdP8yiNPn4xf0ie5~6789012
+Junior H~7Gi6gjaWy3DxyilpF1a8Is~12
+Junius Meyvant~~12
+Justice~1gR0gsQYfi6joyO1dlp76N~012
+Justin Bieber~1uNFoZAHBGtllmzznpCI3s~012
+Jão~59FrDXDVJz0EKqYg39dnT2~12
+Jónsi~3khg8RDB6nMuw34w1IHS6Y~012
+K. Frimpong~2LDOr6fxXh2JPduLAHzztr~2
+K.BHTA~~12
+KAROL G~790FomKkXshlbRYZFtlgla~12
+KR$NA~~12
+KSMB~~7912
+KSU~~8012
+Kabaka Pyramid~10p1CDVyRIkR2ybAu7SbVH~12
+Kabza De Small~1bNjWBFWsAAzZSR59lRdpR~12
+Kacey Musgraves~70kkdajctXSbqSMJbQO424~12
+Kae Tempest~1O3wYcUD08X9yb6J3xaw5M,1YcprGtF13BYCZQK9jYPEw~12
+Kalben~4sldxVDeyb0J8OMoYApqfV~12
+Kaleo~7jdFEYD2LTYjfwxOdlVjmc~12
+Kaliber 44~~12
+Kamasi Washington~6HQYnRM4OzToCYPpVBInuU~12
+Kamp!~~012
+Kanaku y El Tigre~~12
+Karan Aujla~6DARBhWbfcS9E4yJzcliqQ~12
+Kardinal Offishall~0f6Qq2RzTrQuT3bSJXJUQB,2fdHu3PmeJhUwSGdxrFvQb,5P2rwRBgIN450RaJxdjYdA~012
+Karin Krog~28TWIpfM0tJzuNBWeUvTvt~79012
+Karpe~~012
+Kasbo~1ikID9RZZMvkuBGDWrqajq~12
+Kashmir~2MB2FfSmXBvPhsvvMLwDqJ~901
+Kaskade~6TQj5BFPooTa08A7pk8AQ1~012
+Kasta~7C9GAYo8fgm7BlTGWbazeJ~9012
+Katchafire~~012
+Kaveret~0dGKw8iwOZyLXwkFepnQfd~712
+Kavinsky~0UF7XLthtbSF2Eur7559oV~012
+Kayah~2v295z585SM68pluEKXKSM~012
+Kayhan Kalhor~5sarhkyrBmQFnOJe2HrMBH~012
+Kaytranada~6qgnBH6iDM91ipVXv28OMu~12
+Kazuki Tomokawa~~782
+Ke Personajes~~12
+Kebnekajse~~012
+Kedr Livanskiy~7deuX0YejjlcB4uLcdgEDW~12
+Keep Shelly in Athens~~12
+Kehlani~0cGUm45nv7Z6M6qdXYQGTX~12
+Keisuke Yamauchi~4H8buAWHHeaK1J8cMWlrxf~012
+Kelly Khumalo~~12
+Kelvin Momo~~12
+Kendrick Lamar~2YZyLoL8N0Wb9xBt1NhZWg~12
+Kenia OS~31VFEohvhOUKrtAONEBhMG~12
+Kenshi Yonezu~1snhtMLeb2DYoMOcVbb8iB,6ptdMFoqgQZRoccAYK9Opd~12
+Kensington~5hHcAWKNV84BEbkRnbQ6A7~12
+Kesi~2d7AMvzFwh5wUTuqQl3BAE~12
+Kettama~3an9rnsXKPCAMlZgH4A0n4~12
+Kevin Florez~~12
+Kevin Kaarl~6OBGbSaBUvQtk9wpQfDbOE~12
+Khun Narin~63zawOgIPFW8J6QTTJiRX1~12
+KiDi~14PimM6ohO2gYftuwTam9V~12
+Kiasmos~~012
+Kid Loco~~9012
+Kiko Veneno~~89012
+Kim Jung Mi~~781
+Kimbra~6hk7Yq1DU9QcCCrz9uc0Ti~12
+King Crimson~7M1FPw29m5FbicYzS2xdpi~6712
+King Diamond~5i0ph60TnwTlIGrOZAmcZa~89012
+King Gizzard & The Lizard Wizard~6XYvaoDGE0VmRt83Jss9Sn~12
+King Gnu~6wxfx1yhyqjCPYwwxJktR2~12
+King Promise~~12
+King Sunny Adé~~789012
+King Tubby~1AMMMSq3rJdZtFGnBXEkz7~79012
+Kings of Convenience~41AbNVba2ccpmcc9QtOJE7~02
+Kino~2jkl2xJVm71azWAgZKyf42~1
+Kinoko Teikoku~61H9d7hbIfFNxJJQmIL9AJ~1
+Kishore Kumar~0GF4shudTAFv8ak9eWdd4Y~6789012
+Kiyoshi Hikawa~4ga8lGWWzgmXpWf9wRFmRR~012
+Klangkarussell~041iTeoMIwXMlShuQPIVKo~12
+Klangkuenstler~~12
+Klein & M.B.O.~~8
+Klinik~2KczmhlmHUuDVVtkXJjgAc~1
+Kneecap~1ZVACPeq7ccGCoUXwtafUU~12
+Knocked Loose~4qrHkx5cgWIslciLXUMrYw~12
+Kodaline~4BxCuXFJrSWGi1KHcVqaU4~12
+Koes Plus~01qO0VcjpvkpAyrnYuz4bu~6789012
+Koffee~1gWjcmBsveEYMxOZ0VRi32~
+Kojaque~~12
+Kokoroko~3u9rbdcmA6CxjxOAkjaeFr~12
+Kollington Ayinla~~2
+Kong Huayrai~~2
+Konstantinos Argiros~5YquORfLTx6nWMlBzJstx7~012
+Kortatu~2bSQxEqvD23Y4W6ztHaann~89
+Kourosh Yaghmaei~6hKJvRsiSIyjIBv9usxkhh~12
+Kraftklub~0MZ55DwuMQ1B2TXq9lcrE4~12
+Kraftwerk~0dmPX6ovclgOy8WWJaFEUU~8012
+Kraken~02OR1V0L1ODy7dDlBLTOvx~89012
+Kreator~3BM0EaYmkKWuPmmHFUTQHv~9012
+Krisiun~3pzAW9xs16rX8fukH8wV6N~012
+Kruder & Dorfmeister~~902
+Krzysztof Komeda~~612
+Kuldeep Manak~~789012
+Kult~3QrpmDKMmvcSUTHH8xED93~89012
+Kwabena Kwabena~~012
+Kwaku DMC~~2
+Kwesi Arthur~52iM1kP5BpnLypZ0VtrpyY~12
+Kwiat Jabłoni~53l3yjX8ITilPIlCRsVKEB~12
+Kygo~23fqKkggKUBHNkbKtXEls4~12
+Kölsch~2D9Oe8R9UhbMvFAsMJpXj0~12
+L'Impératrice~4PwlsrN0t5mLN0C827cbEU~12
+L.A.B.~3eAOH2az3fQIfX2UAw0FfC~2
+LE SSERAFIM~4SpbR6yFEvexJuaBpgAU5p~2
+LIBERATO~4X89u81dkCXBSGo8i2DhMW~12
+LOUDNESS~2bjzKs28cL5EVKB0xqUGuJ~89012
+LTJ Bukem~5Wfn5sc1w3DhMTpU7oPJZL~12
+La Combo Tortuga~~12
+La Dame Blanche~~12
+La Delio Valdez~~12
+La Femme~5VTWoYYizcOY3uIKnxeCGI~12
+La K'onga~~12
+La Niña~7F0wzg6BIXNOSrh8ixhobj~12
+La Polla Records~3vHlZN6pTa2zOl2eVxiEdJ~9012
+La Roux~3K2zB87GZv1krx031en5VA~012
+La Sonora de Tommy Rey~~89012
+La Vida Bohème~~12
+La-33~~012
+Ladipoe~379IT6Szv0zgnw4xrdu4mu~12
+Lady Donli~5joHzVrVQzu41KFBlZQDvG~12
+Lady Gaga~1HY2Jd0NmPuamShAr6KMms~012
+Lady Pank~0PkkQfDUJZuR2PcQ6uEV8j~8012
+Ladysmith Black Mambazo~~789012
+Laid Back~2OLmN3LLWtLF7zerL4VdaX~12
+Laila Biali~6ioJTe2wSpFulE39iP818I~012
+Lainey Wilson~6tPHARSq45lQ8BSALCfkFC~12
+Lalalar~6CWQ7KWveleaeFagKCz26T~12
+Lamp~0rFHElzeddB9ymDjgpBENX~012
+Lamyai Haithongkham~0gLhW7O2Pli8a8EPtSrAFO~
+Lana Del Rey~00FQb4jTyendYWaN8pK0wa~12
+Landmvrks~6G43CiunIxMwb2tQ12vNP6~12
+Lankum~2zPm4XzwKuPidtfKh92H2Z~12
+Larry Heard~~9012
+Lars Danielsson~7c9O0hfRy2u32JVcWhoope~9012
+Lars Gullin~4gquwMHteaMQ0ZQOMj9CsI~9012
+Lata Mangeshkar~61JrslREXq98hurYL2hYoc~9012
+Laufey~7gW0r5CkdEUMm42w9XpyZO~2
+Laura Marling~7B2edU3Q7btJoNsoHCNohM~12
+Laurent Bardainne~077jd0crcXmExS5nOSDhQw~12
+Laurent Garnier~3y1SoTOdrmRNTBVph5T0VZ~9012
+Lay Zhang~4o7tWrzQOqarDtTMWD2HV9~
+Le Orme~45Utoxop3UFq0Qg9YFLhx0~79012
+Lee "Scratch" Perry~1TsG4AumsMt1Tcq2nHpov9~789012
+Lee Moon Sae~~89012
+Legião Urbana~6tw6EpC9RgmSRZiZg0n22t~01
+Leif Vollebekk~~12
+Leiva~~12
+Lemchaheb~~789012
+Lena Platonos~0sCJq0aWIAWwGsNujLLnYV~89012
+Leon Bridges~3qnGvpP8Yth1AqSBMqON5x~12
+Leonard Cohen~5l8VQNuIg0turYE1VtM9zV~789012
+Les Rallizes Dénudés~~2
+Leslie Shaw~3bAPo06XsUX6fo8iHYUqH7~12
+Leszek Możdżer~4iJve8QGQMl0PpIDmRG73G~012
+Leusemia~~9012
+Lexie Liu~6fs2or0cKLEM2xohWq8SoX~12
+Li Ronghao~0rTP0x4vRFSDbhtqcCqc8K~
+Li Yuchun~02VPWD8AZ7qSuug0dM4Hk1,1RCdJXuterywjpFXDOTyG1,3fltJDUjkXrpaKBTS485F6,40A5KZ8GbSHIhtTrVIyvKv~1
+Li Zhi~1fqb04dI9vaEcGDbIVrcib~12
+Libido~7J7btQloI9KSJg0o4e9Fno~9012
+Lil' Kleine~~12
+Lila Downs~3mXI2gpwWnNO9qbQG3n3EP~012
+Lila Iké~~12
+Lim Young Woong~~12
+Linda Martini~~012
+Lindstrøm~2vTtjIqZ7hW0W15t1ApKTB~012
+Liniker~2O6q06oNcmOIPg1qidSU3C~12
+Lino Chávez~~0
+Lisa O'Neill~~12
+Liss~49relnvZqce65Sj3QiQAaI~12
+Little Big~0pnd3MP2rxAzljR9AqXUJB~12
+Little Jesus~5p1ARDx76hnOXoeigLIKit~12
+Little Richard~4xls23Ye9WR9yy3yYMpAMm~012
+Little Simz~6eXZu6O7nAUA5z6vLV8NKI~12
+Logic System~09Bje908BxQgm1haTuljC6~012
+Lola Flores~1ZcvF2meiXi5UPDJWxrKR5~5689012
+Lola Índigo~3bvfu2KAve4lPHrhEFDZna~12
+Lonnie Donegan~~67012
+Loopstache~~12
+Loraine James~~12
+Lorde~163tK9Wjr9P9DmM0AVK7lm~12
+Lords of Acid~3O3qPC1hmSp7442HYefx5w~12
+Lorenzo Senni~7mKwhB3UiepqzM946jBOyi~012
+Los Aldeanos~~012
+Los Amigos Invisibles~5x3mrCTZmkoTXURN7pWdGN~012
+Los Bunkers~~8012
+Los Chalchaleros~~6789012
+Los Chichos~~9012
+Los Cojolites~~012
+Los Corraleros de Majagual~4gUlOT8yUtjFDWKlkEpLI4~67812
+Los Destellos~~67812
+Los Jaivas~750f5Yoi20mYBe2EoVqWiT~789012
+Los Mesoneros~~012
+Los Mirlos~~8912
+Los Morochucos~~6712
+Los Palmeras~~789012
+Los Pirañas~~12
+Los Planetas~0N1TIXCk9Q9JbEPXQDclEL~59012
+Los Prisioneros~2mSHY8JOR0nRi3mtHqVa04~9012
+Los Saicos~4HYB35YLMCRIzQobpWs5yv~12
+Los Teen Tops~~679012
+Los Tigres Del Norte~3hYtANQYrE6pd2PbtEyTIy~9012
+Los Tres~4qXIYIWo6wRsN0lZxvgH6S~012
+Los Van Van~~912
+Los York's~~601
+Los Ángeles Azules~0ZCO8oVkMj897cKgFH7fRW~012
+Love of Lesbian~6VCoG3MG7ZKRxDjaYOvtrF~012
+Loyle Carner~4oDjh8wNW5vDHyFRrDYC4k~12
+Lucha Reyes~~79012
+Lucho Bermúdez~~59012
+Lucio Battisti~6wNwv7d4o89uOjkH2EZPvM~901
+Lucio Corsi~1rGpYQGiwKelukgqpI6xKx~12
+Lucio Dalla~25MkkfEousyfp2eyh38FUl~789012
+Ludmilla~3CDoRporvSjdzTrm99a3gi~12
+Luigi Tenco~~60
+Luis Alberto Spinetta~1MuQ2m2tg7naeRGAOxYZer~9012
+Luis Miguel~2nszmSgqreHSdJA3zWPyrW~89012
+Lukas Graham~25u4wHJWxCA9vO0CzxAbK7~12
+Lukas Kranzelbinder~~2
+Lush~3ysp8GwsheDcBxP9q65lBg~891
+Luís Severo~~12
+Luísa Sonza~4PzYKhC14sTJNEr0dzoo0d~12
+Lvbel C5~0V2oXYR7DtrZAEFeILRW2r~12
+Lykke Li~6oBm8HB0yfrIc9IHbxs6in~012
+M.I Abaga~0obuUG86gXYcMtRMNKaYKL~012
+M.anifest~1DHw3LmhwuCZUaHtMhMpGX~12
+M83~63MQldklfxkjYDoUE4Tppz~012
+MC Kevin o Chris~~12
+MC Marcinho~~012
+MC Solaar~3nU8TSIICYDbUqRpJISTRE~012
+MEDUZA~0xRXCcSX89eobfrshSVdyu~12
+METZ~18TNVFTJ6WfeicsMRrdJHI~12
+MILLI~1eVPKI2R4NlX6P5FIuMXis~2
+MJ Lenderman~~12
+ML Buch~~12
+MaSiWei~~2
+Maanam~~9012
+Mabel Matiz~1dpqJqIuNqideTvmxBsSku~12
+Mac DeMarco~3Sz7ZnJQBIHsXLUSo0OQtM~12
+Madame~1vgQksyJ0IVz8y9XerEOy3~2
+Made Kuti~~2
+Madonna~6tbjWDEIzxoDsBA1FuhfPW~89012
+Maestro Fresh Wes~~912
+Mafikizolo~~012
+Magma~5JeJHWfm2ZxNd09hrIf7Zb~78012
+Mahalini~~12
+Mahlathini and the Mahotella Queens~~8902
+Mahmood~06nvjg4wBANK6DCHjqtPNd~12
+Mahmoud Ahmed~1QrSgIS6RU4dgNPxLQMoha~789012
+Mahmoud El Lithy~~912
+Mahmut Orhan~3t8WiyalpvnB9AObcMufiE~12
+Mahotella Queens~~789012
+Majek Fashek~~9012
+Majida El Roumi~1FcYCSOydUCgoauspPwypS~8012
+Makaya McCraven~5FnpXrrMdJVZCK54oHWqUa~2
+Makoto Ozone~7Gv9weyLTeDrDjABqHnged~8012
+Makthaverskan~~012
+Maluma~1r4hJ1h58CWwUQe3MxPuau~12
+Mampintsha~~12
+Manal~7yK3vix9XmeNwPDmjGs78F~12
+Mandoza~~012
+Manolito Simonet~~1
+Manolito y su Trabuco~~012
+Manos Hadjidakis~4epy8uB6icBmTU3VoMwVzG~79012
+Mao Buyi~~2
+Maracaibo 15~~9012
+Marcel Dettmann~~012
+Marcin Wasilewski~2OR51iG3dgqkVJF42L8EZF~012
+Marco Carola~~01
+Marco Mengoni~3xGlLcG9CUrs5MvFkSLOS5~012
+Marcos Valle~5I0EPnV9gwrZYTbScjnaOk~89012
+Marcus & Martinus~3N4FiTxpPQRsrihmTMN349~12
+Marea~5EBH204cwRkvAWknwTAjCQ~9012
+Marek Grechuta~0MGE7m2KV6Db6jOZFy93aD~6781
+Maria Becerra~1DxLCyH42yaHKGK3cl5bvG~12
+Marina Satti~2W4apaxME2OLw8qqhZK7aJ~
+Marina Sena~0nFdWpwl7h6fp3ADRyG14L~12
+Marisa Monte~~9012
+Mariya Takeuchi~3WwGRA2o4Ux1RRMYaYDh7N~89012
+Mariza~~012
+Mark Forster~7qXzy6c5RWT0XlVQcOBIDG~12
+Markos Vamvakaris~~5012
+Marlon Williams~5ENM4Vw9brkpcN51HtC8ga~12
+Marracash~5AZuEF0feCXMkUCwQiQlW7~012
+Martial Solal~1gjen19mqMk6nP6TFOh7g2~689012
+Martin Garrix~60d24wfXkVzDSfLS6hyCjZ~12
+Marvin Gaye~3koiLjNrgRTNbOwViDipeA~6789012
+Marwan Moussa~2BBnFUgIaLHqoRYPfshoPb~12
+Marwan Pablo~56chSp36PsMhpQvUn1kdR3~12
+Mary J. Blige~1XkoF8ryArs86LZvFOkbyr~9012
+Marzieh~78j1lyp6JO4xzjQzsjKji6~912
+Marília Mendonça~1yR65psqiazQpeM79CcGh8~12
+Masabumi Kikuchi~2gCrpVDTPK6adCD1H4DAOO~79012
+Mashina~7iE2GZiF0xVFzlA2E93m3g~8912
+Mashina Vremeni~3OCZhm9zNElyNJNrwG9pC4~
+Mashrou' Leila~2RIrl9cApI8HwM6aF4Jt5m~12
+Masicka~~12
+Massar Egbari~~12
+Massive Attack~6FXMGgJwohJLUSr5nVlf9X~9012
+Master Soumy~~12
+Masters At Work~5Fkj0k7EPUhIsESSIEA9f1~9012
+Mastodon~1Dvfqq39HxvCJ3GvfeIFuT~012
+Mata~0MIG6gMcQTSvFbKvUwK0id~12
+Mathias Eick~~012
+Mathias Heise~~2
+Matias Aguayo~7daexEpVdKDbvlUHZ2rWbe~012
+Matuê~5nP8x4uEFjAAmDzwOEc9b8~12
+Maurane~1bsGJW4NXgXaHzD2Lpk7if~9012
+Maurice Louca~~12
+Max Cooper~0WSSKmoRbxqLf3MnXInQ2J~012
+Mayhem~0dR10i73opHXuRuLbgxltM~012
+Mc Livinho~7me0S5Z40qVWj3gzyK8aC3~12
+Mecano~5BMgsAFg8rZQc3tqs5BB8G~8902
+Medikal~0pPz4oYqGp2Co2Sx7ORiYL~12
+Medina~7c7ZeiPKWHf2E1rsf1P4VF~012
+Megan Thee Stallion~181bsRPaVXVlUKXrxwZfHK~12
+Meitei~~12
+Men I Trust~3zmfs9cQwzJl575W1ZYXeT~12
+Men Without Hats~34PLzyi7CdXUekiLHYyqXq~8912
+Mercan Dede~1rwDpyhfCIGcutXf9kmLkY~9012
+Mercedes Sosa~2HvyR5FsU37QMqVzIbGwl7~69012
+Mercyful Fate~0W8edGiwAsv6HXF0Kyc2V9~8901
+Meshuggah~3ggwAqZD3lyT2sbovlmfQY~89012
+Metallica~2ye2Wgw4gimLv2eAKyk1NB~89012
+Metric~1rCIEwPp5OnXW0ornlSsRl~012
+Metronomy~54QMjE4toDfiCryzYWCpXX~012
+Mew~6kDMoHTcBICPILP2aclPWZ~01
+Mexican Institute Of Sound~~012
+Mgła~2hbkBlGBgvJkC3tpUn9w4C~012
+Michael Jackson~2MR0a6Lp2tRxEjm4gdNiaO,3fMbdgg4jU18AjLCKBhRSm~789012
+Michael Kiwanuka~0bzfPKdbXL5ezYW2z3UGQj~12
+Michel Petrucciani~13kHQ586h4Lm9iwVyS2b3K~89012
+Micro TDH~1aWJsBQa67l72j1VT3D6Ow~12
+Microdisney~~812
+Midival Punditz~~012
+Midnight Oil~72KyoXzp0NOQij6OcmZUxk~89012
+Midori Takada~3fuab64Hf1xiRGocX1sT1n~12
+Migos~6oMuImdp5ZcFhWP0ESe6mG~12
+Miguel Noya~~12
+Miguel Poveda~~9012
+Mikis Theodorakis~58EvYFzDGAQOmBpIOxujnj~6789012
+Miles Davis~0kbYTNQb4Pb1rPbbaF0pT4~56789012
+Milo J~19HM5j0ULGSmEoRcrSe5x3~2
+Mina~3HL1CyOnDLFJo1Rr8YBlKy~6789012
+Mind Enterprises~5pN1DJhPFDKso4OtC0QhnB~12
+Ministri~~012
+Miriam Makeba~18RkLKfeoUgZflWv9os25W~89012
+Misþyrming~32zyj5MW8nhKGMaGlp4njt~12
+Miyagi & Andy Panda~0hmUwzWBrPHpGWGrYH05c3,6L5bLEtpxwd0KOdOr3gtW4~12
+Moderat~2exkZbmNqMKnT8LRWuxWgy~012
+Modeselektor~2jYMYP2SVifgmzNRQJx3SJ~012
+Moe Koffman~~7012
+Mohamed Hamaki~6bb9VI1PpPTEmdgcgjTppX~9012
+Mohamed Mounir~6hPNpOLunxxpXVwi696pYl~89012
+Mohammad Reza Shajarian~45EXJ1cQAEt8k2zIYHyLBm,5C43FNPZAzBXLGWgkYWbs1~02
+Mohsen Namjoo~4eVyI1yiHoRjVrxt5y7gGL~9012
+Mohsen Yeganeh~72482nIO3fujPgLNJQWuCy~012
+Molotov~27Owkm4TGlMqb0BqaEt3PW~9012
+Mon Laferte~4boI7bJtmB1L3b1cuL75Zr~12
+Monetochka~0yp6xP5xe1qarfugfTixOK~
+Monica Zetterlund~7mvvG63CNSY93JWAJ37rnD~6789012
+Mono Blanco~7mLec6Qfgix9zhO7vQHDQP~012
+Monsieur Periné~36KsCCwgI0Dep97yVJWmkK~12
+Mor ve Ötesi~5ixQSDvAMa5O758xG8MWXT~9012
+Morad~4az97MtWmBQ5Db3GfDh9j9~12
+Morat~5C4PDR4LnhZTbVnKWXuDKD~12
+Morcheeba~6bWxFw65IEJzBYjx3SxUXd~9012
+Morgan Wallen~4oUHIQIBe0LHzYfvXNW4QM~12
+Moshe Peretz~2kOE3Jm5tMqLh65EiDkHJi~012
+Motive~6sBSLIunx1Je0Y2T77wpkP~12
+Motorama~~012
+Motörhead~1DFr97A9HnbV3SKTJFu62M~789012
+Mouse On Mars~4ZgIWfyg9BkcqnJJ2xVR3f~9012
+Mrozu~5QWz0kPELXKHSiINe7mFjX~12
+Muchachito Bombo Infierno~6529KpSlnP8S0kXhx7ayBb~012
+Muddy Waters~4y6J8jwRAwO4dssiSmN91R~89012
+Mudhoney~7LuYiSXiWs86rwWJjEEgB9~89012
+Mulatu Astatke~7HGFXtBhRq3g1Ma3nH4Rgv~78012
+Mumford & Sons~3gd8FJtBJtkRxdfbTu19U2~012
+Mumiy Troll~6rY1h3kpqbTquyR3qYWo08~9012
+Murcof~0liG9qD19eWrt5Ur4cnsYd~012
+My Bloody Valentine~3G3Gdm0ZRAOxLrbyjfhii5~801
+My Ugly Clementine~5PLynKfQumQiB3ihXcG28Y~12
+Mylmo~~12
+Myrkur~3544ImlskUwZqWJTmqWUsa~12
+Mystic Jungle~~12
+MØ~0bdfiayQAKewqEvaU6rXCv~12
+Måneskin~0lAWpj5szCSwM4rUMHYmrr~12
+Müslüm Gürses~4cMwyqmHCwJjRZ3frIVHTr~789012
+Męskie Granie Orkiestra~~12
+NAV~7rkW85dBwwrJtlHRDkJDAC~12
+NDX A.K.A.~1IDBhlpDyKr53UKKxXRHXD~12
+NG La Banda~~9012
+NIKI~2kxP07DLgs4xlWz8YHlvfh,6Un2wMkT5JajGnF1hBLacG~12
+Na Hoon-a~~6789012
+Na Ying~35ig3ZjuqVyGeovLsj4xNm~9012
+Nadah El Shazly~4lUCJzUmJ9wCV8YYtZ25B8~12
+Nadia Larcher~~2
+Nadia Reid~6ZoRg8NnEtVmtUhgCTSCrn~12
+Nadin Amizah~20zafXaLhm5IcXnSU93rNn~12
+Naezy~2oeTqp8DgAmtnP2WGc1OS2~12
+Nahawa Doumbia~0lJ4sCynTDDS2Oot6PEhaV~89012
+Najat Aatabou~4h1tf0vDDluO5QypKVym97,6gSmUx8y67V2VLpn53fMLF~
+Najwa Karam~5Nmm8A6gr93sRxz1SckQj1~9012
+Nala Sinephro~2h5syT5XdsQgKLq8Yn1klO~2
+Nam Jin~~6789012
+Namie Amuro~4BmWSGKG6HiYvLuJvZ9afa~
+Namika~0HSc7yUdNSosxRb2UJnXlz~12
+Nancy Ajram~0LnHdW6HMPoOlNdhG3DHjE~912
+Naomi Shemer~4V6wf2ynZAUYlG8WnyQrIz~78012
+Napoli Centrale~~012
+Nara Leão~~6012
+Nass El Ghiwane~~789012
+Nasty C~2gzWmhOZhDN6gXL49JW9qj~12
+Natalia Lafourcade~1hcdI2N1023RvSwLzTtdsp~012
+Natanael Cano~0elWFr7TW8piilVRYJUe4P~12
+Natasa Theodoridou~4hw4chBwI0fvJltPiQxPPD~89012
+Natassa Bofiliou~3ujPrFnLXVgRRelOhW1E2t~12
+Nathy Peluso~3VHAySZQPlfGlNLslzXYpN~12
+Nduduzo Makhathini~6EvFcDtvFuVugEtZNslkft~12
+Neffa~~012
+Negazione~~89
+Neha Kakkar~5f4QpKfy7ptCHwTqspnSJI~12
+Neil Young~6v8FB84lnmJs434UJf2Mrm~789012
+Nekfeu~4LXBc13z5EWsc5N32bLxfH~12
+Nella Kharisma~2GwILMQr37VYZiTgC5fXUq~12
+Nena~6Tz0QRoe083BcOo2YbG9lV~89012
+Neophyte~~9012
+Nervosa~5D9d9xyLNQu32QVD9t4YqH~12
+Netta~4Z4afeDmHFxPmJorIwupbZ~1
+Neu!~2CqEOngQOOMstJupNn6Hmf~7012
+Neutro Shorty~5wUO3A6DT4tO5UDz21kE2Y~12
+Never Young Beach~2YtvgEYiTH6jh7n2UmUdXX~12
+New Pants~3asy14alGCZBDd3Y6pbBbp~90
+NewJeans~6HvZYsbFfjnjFrWF950C9d~2
+Neşet Ertaş~~8902
+Ngaaka Blindé~6JBweZ5NTBmZ8rJhDrb902~12
+Nia Archives~7BMR0fwtEvzGtK4rNGdoiQ~2
+Niall Horan~1Hsdzj7Dlq2I7tHP7501T4~12
+Niccolò Fabi~2pboyZFylWoAL86o6E1gDo~9012
+Nick Drake~~7012
+Nicki Nicole~2UZIAOlrnyZmyzt1nuXr9y~12
+Nicole Zignago~1SflmlTg1rQ6pTBQ1CbWEP~
+Nicomedes Santa Cruz~~6012
+Niels-Henning Ørsted Pedersen~~789012
+Night Tempo~76B4kqqCUdVdAo9AG5LNWF~12
+Nightstalker~~9012
+Nikos Oikonomopoulos~1MicVtcHS3vuNVCrd1un7s~012
+Nils Frahm~5gqhueRUZEa7VDnQt4HODp~012
+Nils Landgren~6B3ZWSop1mrJd71rwFozVP~89012
+Nils Petter Molvær~2r1f1zkIjuQ7ETeJHsXpsc~9012
+Nina Chuba~2kS9NyuATpYwjeB93h24H5~12
+Nina Kraviz~1oZmFNkGAT93yD1xX4vTRE~012
+Ninajirachi~~12
+Nino Rota~0RYyGExpy57GLGa1GtFoVo~679012
+Nirvana~3sS2Q1UZuUXL7TZSbQumDI,6olE6TJLqED3rqDCT0FyPh~8912
+Niño de Elche~~12
+Niños del Cerro~~12
+Noa Kirel~1wak0ZG1LUrZPYx8RDTQoD~12
+Noga Erez~5VwCIS8jdx9ZHjApLFNrTZ~12
+Nortec Collective~~012
+Novalima~~012
+Noyz Narcos~~12
+Nu Genea~~12
+Nubya Garcia~6O5k8LLRfDK8v9jj1GazAQ~12
+Nucleya~2CkrXQPoBz8jTQ3u0ZeLPh~012
+Nujabes~3Rq3YOF9YG9YfCWD4D56RZ~012
+Nídia~~12
+O Terno~2TuVzZPwEPqpstqmA0qLl6~1
+O'Kenneth~~2
+O-Hum~~1
+O.S.T.R.~52XMlxvCIzmiNkzSqEw3Uv~012
+ODESZA~21mKp7DqtSNHhCAU2ugvUw~12
+ODUMODUBLVCK~3LOm0AZjpwVQebvkyanjDy~12
+Oasis~2DaxqgrOhkeH0fpeiQq2f4~9012
+Obongjayar~6l7R1jntPahGxwJt7Tky8h~12
+Obrafour~~9012
+Ocean Alley~18lpwfiys4GtdHWNUu9qQr~12
+Odunsi (The Engine)~~12
+Oehl~0LLCimRswRk6Ks5oBJ4Abp~12
+Of Monsters and Men~4dwdTW1Lfiq0cM8nBAqIIz~12
+Ofege~~7012
+Official HIGE DANdism~5Vo1hnCRmCM6M4thZCInCj~12
+Ofra Haza~6tOL5L1TlmBLdFMeEoXgae~789012
+Ohemaa Mercy~~12
+Oka Wi Ortega~~1
+Olamide~~12
+Oliver Heldens~5nki7yRhxgM509M5ADlN1p~12
+Olivia Dean~00x1fYSGhdqScXBRpSj3DW~12
+Olivia Rodrigo~1McMsnEElThX1knmY4oliG~12
+Olly~1kJBAGcQdYlwAt1ojICDIa,25u1DN0MwQVSav4XoJS7hl~12
+Omah Lay~~12
+Omar Kamal~1AxlE5JCJrJzVYa0ywJQqV~12
+Omar Pene~~789012
+Omara Portuondo~~9012
+Omer Adam~1IAEef07H0fd9aA8aUHUlL~12
+Omer Avital~1ibLgDTHZc1KCkLPfOQr2g~012
+Oneohtrix Point Never~2wPDbhaGXCqROrVmwDdCrK~12
+Opeth~0ybFZ2Ab08V8hueghSXm6E~9012
+Or:la~~12
+Orbit Culture~7k29FbDq69ju2fe6zTskxY~12
+Orchestra Baobab~7xT0arvCDupDU1YYy0BNv9~89012
+Orelsan~4FpJcNgOvIpSBeJgRg3OfN~012
+Orhan Gencebay~~789012
+Orishas~2gKYxTUOqw9aPt7ljMwSHT~012
+Ornatos Violeta~4urt2xl0g8G7PMl5NXnGbu~90
+Orquesta Aragón~~56789012
+Orquesta Típica Fernández Fierro~~012
+Os Mutantes~~679012
+Os Paralamas do Sucesso~7EM9m7HOXxVgP9oEpDDv70~012
+Oscar D'León~1c84wItoiAe1pEbpJMqUmQ~789012
+Oscar Peterson~6zkX5fhrSD4tdVOmimR9wB~789012
+Oscar and the Wolf~0dLWSYE7my9AbpQYNJ0ABV~12
+Osher Cohen~2LUB7PhWK2j2obgSTeD3GN~12
+Osmani Garcia~~12
+Osvaldo Pugliese~0GD2yZ4QBfAj8yLfEzirEx,2HO9rAU2R7CRnmhx0ytN41~9012
+Oumou Sangaré~65CKKZilbcSKkAPC9a5Mvh~012
+OutKast~1G9G7WwrXka3Z1r7aIDjI7~902
+Oxxxymiron~1gCOYbJNUa1LBVO5rlx0jB~012
+P-MODEL~2CoZQhgQjymHwIIkogCx9r~7812
+P.K.14~~012
+PARTYNEXTDOOR~2HPaUgqeutzr3jx5a9WyDV~12
+PNAU~6n28c9qs9hNGriNa72b26u~012
+PNL~3NH8t45zOTqzlZgBvZRjvB~12
+PPK~~012
+PRO8L3M~7v49oVVUhvIQG5EK0jkcF7~12
+PUNPEE~0mP8A1qIoufScrsxq18Cw6~12
+PUP~6A7uqgC2N1nUhrCLAytHxN~12
+Pabllo Vittar~6tzRZ39aZlNqlUzQlkuhDV~12
+Pablo Alborán~5M9Bb4adKAgrOFOhc05Y50~12
+Pablo Chill-E~2XcZshqzPKm3iZcmt73R8D~12
+Pablo Milanés~4vOfKh5wz7lTcdqB3EwsC5~78912
+Paco de Lucía~3h8OjAdgYXVRoMZ8jFd6Uw~6789012
+Paktofonika~~2
+Palle Mikkelborg~~89012
+Palmy~~012
+Pantera~14pVkFUHDL207LzLHtSA18~9012
+Pantha Du Prince~~012
+Paolo Fresu~2qW0CNnmvdEQwiabdareHi~89012
+Pape Diouf~~12
+Parikrama~~12
+Parliament~5SMVzTJyKFJ7TUb46DglcH~89012
+Parov Stelar~65EXuYHVoehCKqp0kOS6px~012
+Parvaaz~~12
+Pastorita Huaracina~~67812
+Pat Thomas~6bDPzH0ZXkaMcXYlcQ2yoy~012
+Patrick Pulsinger~~012
+Paul Bley~4HCwj3Nt6DTTmJCpHuQOeM~6789012
+Paul Kalkbrenner~0rasA5Z5h1ITtHelCpfu9R~012
+Paul Kim~~12
+Pavement~3inCNiUr4R6XQ3W43s9Aqi~9012
+Pedro Infante~~8901
+Peggy Gou~2mLA48B366zkELXYx7hcDN~12
+Pentangle~55wOEGTc3QKwBJ9gntcOxT~689012
+Pepe Aguilar~~9012
+Peret~~89012
+Perfume~2XMxWKPKCxoLkSdpCViCnr~012
+Personal Trainer~~12
+Perú Negro~~7012
+Peso Pluma~12GqGscKJx3aE4t07u7eVZ~2
+Pestilence~6JcFn4PlXFuXmhRXpOpsan~89012
+Pet Shop Boys~2ycnb8Er79LoH2AsR5ldjh~89012
+Pete Seeger~1P9syEkl41IFowWIJN7ZBY~67891
+Peter Bjorn and John~6u11Qbko2N2hP4lTBYjX86~012
+Peter Cat Recording Co.~41Nu7NgAj9rJxjj7JDuXrV~12
+Peter Fox~6rqlONGmPuP2wJVSfliLBI~012
+Peter Manjarrés~5p1D7KgsRRcS9gpQyRARrL~012
+Petter~5A0Bu9azuFEnud3q7t0V2r~9012
+Petula Clark~6nKqt1nbSBEq3iUXD1Xgz8~
+Phoebe Bridgers~1r1uxoy19fzMxunt3ONAkG~12
+Phoenix~1xU878Z1QtBldR7ru9owdU~012
+Phum Viphurit~5mqguTgtaoCMNMZD6txCh6~12
+Phyno~~12
+Picaflor de los Andes~~678912
+Picture This~7jLSEPYCYQ5ssWU3BICqrW~912
+Piero Umiliani~~6789012
+Pierre de Maere~13mm5rU1jvWfWG6uQ46ypd~12
+Piesie Esther~~12
+Pink Floyd~0k17h0D3J5VfsdmQ1iZtE9~789012
+PinkPantheress~78rUTD7y6Cy67W1RVzYs7t~2
+Pino Daniele~2eFv7NVs8R6Go7msuqikeg~89012
+Pip Blom~6zWJfH1TTmIqEi7EV35HGr~12
+Pitty~2dmQ0vMD3THLMcz7DsvfaT~012
+Pixies~6zvul52xwTWzilBZl6BUbT~89012
+Pizzicato Five~0IQalWuw5NBk1xXG5GK0Bv~12
+Planet of Zeus~~12
+Planxty~15EMC4BhBrkCPwIxCfuY9c~802
+Plastic Bertrand~1KeIof0zqga5ojkmOKg88P~2
+Plastikman~3AhwIUus3pIaA3CvYBEtpy,7GoFQNOTX0suC6Tn59qx8n~9012
+Playboi Carti~699OTQXzgjhIYAHMy9RyPD~12
+Ploho~~12
+Plutonio~39HJXjH5hKcCzaU0g6mv8G~12
+Polimá Westcoast~768O5GliF0bqscyghggrbE~12
+Polo & Pan~45yEuthJ9yq1rNXAOpBnqM~12
+Pomme~6e3pZKXUxrPfnUPJ960Hd9~12
+Pond~4skJp5OKvcc9eKokiuhi2s~12
+Popcaan~62DmErcU7dqZbJaDqwsqzR~12
+Populous~~012
+Pornofilmy~~2
+Porter Robinson~3dz0NnIZhtKKeXZxLOxCam~12
+Portishead~6liAMWkVf5LH7YR9yfFy1Y~9012
+Positive Black Soul~~9012
+Power Trip~3TmaQHOfq1olDKHtE38zYT~012
+Powerwolf~5HFkc3t0HYETL4JeEbDB1v~012
+Prabh Deep~~12
+Prateek Kuhad~~12
+Premiata Forneria Marconi~1MD5pgVzlusqGyuSTcTxvu~89012
+Prince~5a2EaR3hamoenG9rDuVn8j~789012
+Prince Buster~75S63f1AmZUa9gpQvlt5NB~67012
+Prince Kaybee~~12
+Princesa Alba~3hvDAraTidCTjQHIc4m8P3~12
+Prins Thomas~4rsEVNO1tGTY0beCnsnHi6~012
+Pritam~1wRPtKGflJrBx9BmLsSwlU~
+ProfJam~3DhsjXVgWmA6X26tUugAjP~12
+Protoje~7BGR8y1VZAWK2oR4zD9COr~12
+Pseudo Echo~0FDW3axHactZo8HU0OnNVy~8012
+Psychedelic Porn Crumpets~7GRrLcUxwtQLvOpO7OHO80~12
+Pu Shu~~0
+Public Enemy~6Mo9PoU6svvhgEum7wh2Nd~9012
+Pulp~36E7oYfz3LLRto6l2WmDcD~89012
+Purity Ring~1TtJ8j22Roc24e2Jx3OcU4~12
+Pérez Prado~~589012
+Péricles~~12
+Quebonafide~1fxbULcd6ryMNc1usHoP0R~12
+Quevedo~52iwsT98xCoGgiGntTiR7K~12
+Quilapayún~76sZcEL2ZXBTqNeFJAhlup~6789012
+Quinteto Astor Piazzolla~3ycM88bNGIojpJCVIOYkj8~12
+R2Bees~~12
+RAF Camora~0Dvx6p8JDyzeOPGmaCIH1L~012
+RAYE~5KKpBU5eC2tJDzf0wmlRp2~12
+Rabih Abou-Khalil~~89012
+Racionais MC's~~12
+Radio Birdman~~90
+Radio Futura~4qKJA8Cf8R44cMThP6q8KM~8901
+Radiohead~4Z8W4fKeB5YxbusRsdQVPb~9012
+Rafael Pollo Brito~~12
+Raffaella Carrà~6EVyI0S0b1Ld2nm37m5x85~789012
+Raftaar~5UdFr0GeO7jKIaNIJgwB36~12
+Ragheb Alama~6uOgBVYHvqTGAQ5iVHDVT7~9012
+Rahul Sharma~~9012
+Rail Band~~79012
+Raisa~5OZXWMwDhlYBRvoOfcX0sk~12
+Rakesh Chaurasia~~012
+Ramengvrl~~12
+Rammstein~6wWVKhxIU2cEi0K81v7HvP~012
+Ramones~1co4F2pPNH8JjTutZkmgSm~78901
+Raphael~796OSRuB0E9Hq55uTFL9U8~012
+Ras Kimono~~012
+Raul Seixas~7jrRQZg4FZq6dwpi3baKcu~9012
+Ravi Shankar~4uE9TgBW0AaPDHL1qYbtd0~6789012
+Ravid Plotnik~2JQK9mzxqKz16lSgICHDTx~12
+Rawayana~~12
+Ray Perez~~6789012
+Re-TROS~~012
+Real Life~1n0pe6Cx9pCNvXYkX9TTLX~8902
+Rebūke~~12
+RedOne~6O9WquDfQTxGRZqZUXVEQx~12
+Reggie Rockstone~5Q73WzWI1MkAbAwi2ZhG8K~9012
+Reinier Zonneveld~~12
+Rejjie Snow~3lLHpTOJ11tWiUNGYN14gt~12
+Rels B~2IMZYfNi21MGqxopj9fWx8~12
+Rema~46pWGuE3dSwY3bMMXGBvVS~12
+Renata Flores~3TZtFZu2rmUnoE0kr8QxdT~12
+Republika~0lUa6o7QrvyJKszdaBnoAH~8012
+Rex Lawson~~912
+Reynaldo Armas~~89012
+Reza Bahram~~12
+Reza Pishro~0u4qrFczDmAsJesHPgbnru~012
+Rhoma Irama~~789012
+Ricardo Aguirre~~792
+Ricardo Cepeda~~8012
+Ricardo Villalobos~~9012
+Rich Brian~2IDLDx25HU1nQMKde4n61a~12
+Ride~0WPY9nnBy01s5QOt4o4oQX~12
+Righeira~6hfVCgKTJbLM6M18e2z7OI~89012
+Rigo Tovar~~9012
+Ritviz~72beYOeW2sb2yfcS4JsRvb~12
+Riverside~5yjbUO1Jocui7RKE30zfLT~012
+Robbie Williams~2HcwFjNelS49kFbfvMxQYw~012
+Robert Glasper~5cM1PvItlR21WUyBnsdMcn~012
+Robert Hood~~012
+Robert Miles~2YVF0Ou5zIc4mpgtLIlGN0~9012
+Roberto Fonseca~~12
+Roberto Goyeneche~~789012
+Robin Schulz~3t5xRXzsuZmMDkQzgOX35S~12
+Robyn~6UE7nl9mha6s8z0wFQFIZ2~9012
+Rohey~~1
+Rokia Traoré~6sz0k1q2aEtG5dxEgr4YWV~901
+Roland Kaiser~1uphmI1bErhHslREq9QusL~789012
+Rolling Blackouts Coastal Fever~~12
+Romano Mussolini~~601
+Roméo Elvis~2pHk4wAmL7ofTAuvCIUWtv~12
+Rone~3Dw9w3jnmr58ocgxiwITcq~012
+Roni Size~5UjqeSp9dX6Nrge7WdDukr~9012
+Ronnie Flex~5eir5zFJpES4j7gsymbVyl~12
+Rophnan~~12
+Rory Gallagher~1kcWyDvrlPUbyxkIoM6pAV~9012
+Rosalía~7ltDVBr6mKbRvohxheJ9h1~12
+Rose Tattoo~~89012
+Rotterdam Terror Corps~~12
+Rotting Christ~7FhkwcO8Jd7BRWdllBpXBJ~9012
+Roxette~2SHhfs4BiDxGQ3oxqf0UHY~89012
+Roxy Music~3fhOTtm0LBJ3Ojn4hIljLo~79012
+Roy Black~6MZV0zLjOvDN1gIYUB2GxB~689012
+Royel Otis~~2
+Rubel~0slVGXBggrLglTLNKbeEyW~12
+Ruhi Su~~690
+Rui Veloso~~901
+Rush~2Hkut4rAAyrQxRdof7FVJq~789012
+Ryan Castro~7j6DKwmjbxvpQO8h914uEz~12
+Ryan Paris~3nRifdQMP5925XSkIN07oC~89012
+Ryo Fukui~6xziHeYBcmC2TA0cXsFpZC~912
+Rysy~~12
+Ryuichi Sakamoto~1tcgfoMTT1szjUeaikxRjA~79012
+RÜFÜS DU SOL~5Pb27ujIyYb33zBqVysBkj,6tHs9gFIpD0hCVto83sirH~12
+Ráfaga~~9012
+Röyksopp~5nPOO9iTcrs9k6yFffPxjH~012
+S10~1zT9SWCzN45r7oVhy0VYLK,3pQ56rHeXNXTUiCTTxoFsH~12
+SAULT~1uRxRKC7d9zwYGSRflTKDR~12
+SE SO NEON~07OePkse2fcvU9wlVftNMl~12
+SEVENTEEN~7nqOGRxlXj7N2JYbgNEjYH~12
+SIX60~1caoBfXJrbKCwIaTzGkyHn~012
+STUFF.~2arPbOlDKD5g7asu7NSfCr~12
+SUICIDAL ANGELS~~012
+SWIDT~~12
+SZA~7tYKF4w9nC0nq9CsPZTHyP~12
+Saad Lamjarred~0NjXtqYWpnV055KhfZgtuY~12
+Sabah~~56789012
+Sabahat Akkiraz~64ij9owifHXh2rvuCGIEV7~789012
+Sabaton~3o2dn2O0FCVsWDFSh8qxgG~12
+Sabrina Carpenter~74KM79TiuVKeVCqs8QtB0B~12
+Saburo Kitajima~2X0r6jFF0tTzWDY4i593oG,49otXyVmHftNIlP6pr6ANy~6789012
+Sade~47zz7sob9NUcODy0BTDvKx~8901
+Safeplanet~~12
+Sagopa Kajmer~1KXTegXtnCPKXjRaX1llcD~012
+Said Senhaji~~012
+Salah Ragab~4qczpAvtGm4OU2Jz2cXPWq~012
+Salif Keita~0VVnWF3KNaa5O7ESohKhAx~89012
+Salmo~3hBQ4zniNdQf1cqqo6hzuW~12
+Salmonella Dub~~9012
+Salute~1np8xozf7ATJZDi9JX8Dx5~12
+Salvador Sobral~0GfYO21pue5u0sVEYk9HZO~12
+Sam The Kid~3NEQ5t2FprBMLmDAP0EPcE~012
+Samara Joy~5LkbTSqXfMBjFSGi9LOGjq~2
+Samla Mammas Manna~2YHHo7UJ5bZOWUu2SDVSy3~7912
+Samuel Yirga~~1
+San Ul Lim~04cr7qH71klBu2x9H7c0Iw~78902
+Santaferia~22QaKKmBIH3QiotuG30W3o~12
+Sara González~~701
+Sarah Klang~6Pm0evhKSUGTGYDxzpGGKf~12
+Sarcófago~3bPSw3qkTeBZXnfDFUqmPG~12
+Sarkodie~01DTVE3KmoPogPZaOvMqO8~012
+Satoshi Ashikawa~~8
+Satyricon~221Rd0FvVxMx7eCbWqjiKd~012
+Savina Yannatou~0rcsVVLEBwXv2uZ84fqmU2,3Wbz07DbPUVP35xIRJzSf9~89012
+Sayuri Ishikawa~1tYbvS6Nkq4Rxvx8ZRTzJP~
+Schacke~~12
+Schiller~4tRSX1e4hJYjMNdl1TkINg~012
+Scientist~1edl5fzpdS471TaQ8Bgs3w~7012
+Scorpions~27T030eWyCQRmDyuvr1kxY~789012
+Scowl~~12
+Scrubb~3zSMaWnvUzyNlOW0Tj2s4N~012
+Sebastián Yatra~07YUOmWljBTXwIseAUd9TW~12
+Second Hand Rose~49raypxsXX3jb3vf7AS9IL~0
+Seedhe Maut~~12
+Sefa~0caJEGgVuXuSHhhrMCmlkI~12
+Selah Sue~5Oc4knEQaid8K7AFqO5lHu~12
+Selda Bağcan~2NGRETzxjeN4b9o3OGY6Yn~89012
+Sentimiento Muerto~~1
+Senyawa~~12
+Septeto Nacional~~912
+Septeto Santiaguero~66pTfzDThmocl1BJ3cp7vh~9012
+Septicflesh~5MlEt7qqXqNSReeX76xK6b~12
+Sepultura~6JW8wliOEwaDZ231ZY7cf4~89012
+Serge Gainsbourg~01C9OoXDvCKkGcf735Tcfo~678012
+Seringai~~012
+Servando & Florentino~~9012
+Seun Kuti~1GQur7dDvAWhKT9u9YwBJZ~12
+Sevdaliza~5MraexJKZDrQYzS98kNwie~12
+Sevn Alias~~12
+Sex Pistols~1u7kkVrr14iBvrpYnZILJR~712
+Sezen Aksu~64d1rUxfizSAOE9UbMnUZd~912
+Sfera Ebbasta~23TFHmajVfBtlRx5MXqgoz~12
+Shaaban Abdel Rahim~~902
+Shabak Samech~~9012
+Shabba Ranks~3j7Sw80qzL2FJlryUhI3wG~9012
+Shai Maestro~0ctjXj4AKsMtj6Tsm0JzSj~12
+Shake Stew~6RoD5V5SDApmcG8Iiw8SS6~12
+Shakira~0EmeFodog0BfCgMzAIvKQp~9012
+Shalom Hanoch~1Eks6sKVw6yepoeTbWv0YD~789012
+Shame~4IeWU3NYBI9mISFVhzXG8f~12
+Shawn Mendes~7n2wHs1TKAczGzO7Dd2rGr~12
+Shenseea~1OFOShsIbhy1l5x73yuVyB~12
+Sherine~2Wk167T0fY1fABsHM5qFcI~012
+Shervin Hajipour~4O8DQCEBU9I1wQ274THitE~12
+Shihad~~9012
+Shimza~0WHbjg8hVel1R9kq5794HX~12
+Shin Seung Hun~~9012
+Shirin David~0JBdTCGs111JKKYfLqOEBa~12
+Shirley Collins~5rilpZJIb2NWJZVGtCdg6u~12
+Shiva~2K5nCggbhSZ00YCYP5qkZS~12
+Sho Madjozi~08V2vgJBY6VLoUPWlznRKo~12
+Shocking Blue~5WimOFbBnCU5wI6t5PPpEk~8912
+Shortparis~61j4FFbKlzdYihMtpM1hZD~12
+Shout Out Louds~0UOrN3LNaKApiOSdvJiETl~012
+Shreya Ghoshal~0oOet2f43PA68X5RxKobEy~012
+Sia~5WUlDfRSoLAfcVSX1WnrxN~012
+Siavash Amini~~12
+Siddhartha~2aqFBHOpM9uIgBpUsdq09x~12
+Sidhu Moose Wala~4PULA4EFzYTrxYvOVlwpiQ~12
+Sidiki Diabaté~~712
+Siekiera~~81
+Sierra Maestra~~902
+Sigrid~4TrraAsitQKl821DQY42cZ~12
+Sigur Rós~6UUrUCIZtQeOf8tC0WuzRy~9012
+Siksakubur~~02
+Silica Gel~~12
+Silvana Estrada~72VywtXEoONiBLNu3ibGI7~12
+Silvana Imam~14vNE9iqS5eGAL6OogiN8g~12
+Silverchair~4iudEcmuPlYNdbP3e1bdn1~9012
+Silvestre Dangond~3OcvS8PzSGYMBvLdzY6g3e~012
+Silvia Pérez Cruz~~12
+Silvio Rodríguez~4rUyBlggM5tZUH5QZn9ZuO~789012
+Simphiwe Dana~5l39d1wBRlqBC1qhXmYCuu~012
+Simón Díaz~~789012
+Siniestro Total~3baxdZ69449O6BMd7yuYXv~89012
+Sinéad O'Connor~4sD9znwiVFx9cgRPZ42aQ1~89012
+Siouxsie and the Banshees~1n65zfwYIj5kKEtNgxUlWb~012
+Sir Shina Peters~~012
+Sirvan Khosravi~1km564YyHWr7156Imwfbp9~012
+Sister Sledge~6gkWznnJkdkwRPVcmnrays~79012
+Sjava~~12
+Skepta~2p1fiYHYiXz9qi0JJyxBzN~012
+Skiantos~~9012
+Skillibeng~~12
+Skream~2jbP92oFLWqPqogflK1wlW~012
+Skrillex~5he5w2lnU9x7JFhnwcekXX~12
+Skálmöld~~12
+Slade~10n5lhNDoSMUHWLlnST1yw~678012
+Slank~~9012
+Slayer~1IQ2e1buppatiN1bxUVkrk~8012
+Sleep Token~~12
+Slow J~~12
+Slowdive~72X6FHxaShda0XeQw3vbeF~9012
+Sly & The Family Stone~5m8H6zSadhu1j9Yi04VLqD~678012
+Snik~6wN4QyhoM6fN49kEB25rnl~12
+Soap Kills~~01
+Soap&Skin~2mAYpnSe3g2Y22JcZ2ddku~012
+Socrates Drank the Conium~57p3qiaOOZl14yGmqERkyo~7012
+Soda Stereo~7An4yvF7hDYDolN4m5zKBp~8901
+Sofa Surfers~0pNP0TPeyffi8QbE8U5D1X~01
+Soft Machine~5A0MH7JfEBEMySevsmauds~79012
+Soichi Terada~~12
+Soil & "Pimp" Sessions~5COMNbVWoe1Kb5UTFAaUwF~012
+Solange~2auiVi8sUZo17dLy1HwrTU~1
+Son Mieux~1BCBAzjX8J0qpvNTPRDCLc~12
+Son de Madera~~9012
+Sondre Lerche~~012
+Song Dongye~~2
+Song Ga In~~12
+Songhoy Blues~5fpQ5Qt2BKgoVBSMw4Z17Z~12
+Sonia Morales~6fWtb6DzqSMMDSxRAUiFFb~12
+Sonido Gallo Negro~~12
+Sonny Okosuns~~02
+Sonora Santanera~~12
+Sons Of Kemet~3pvRbmrqOyFxB2Eext4Dki~12
+Sons of Zion~~012
+Sotiria Bellou~~012
+Soulwax~43mWhBXSflupNLuNjM5vff~12
+Soundgarden~5xUf6j4upBrXZPg6AI4MRK~891
+Soweto Gospel Choir~~012
+Spacey Jane~6V70yeZQCoSR2M3fyW8qiA~12
+Speed, Glue & Shinki~~7
+Speedy J~~9012
+Spice~0wEvWMQRqaXcgnrZv6KtyL~12
+Spice Girls~0uq5PttqEjj3IH1bzwcrXF~902
+Split Enz~0Upmz8QvuLAkKAfRlJYWTL~7012
+Spokes Mashiyane~62vBT8vCCzS09A8wCC2eRr~6912
+Sprints~~2
+Squid~685XjGzGztyivfR3fAjoxo~12
+St Germain~484sZUYmnRXN84zmk3GY1n~912
+Star Band de Dakar~~801
+Static & Ben El~~12
+Stefano Bollani~~9012
+Stelios Kazantzidis~~56012
+Stereo Nova~7nBopo3R1RwBXh6em0WtBg~9012
+Steve Lacy~1BEsuwAkTQMG50TeHB5qny,57vWImR43h4CaDao012Ofp~12
+Stiff Little Fingers~2bt3I0VkmYuPvP57sxokab~9012
+Stonebwoy~2ayt5jDUuTCpoTG7sHSvuq~12
+Stormzy~2SrSdSvpminqmStGELCSNd~12
+Stray Kids~2dIgFjalVxs4ThymZ67YCE~12
+Stromae~5j4HeCoUlzhfWtjAfM1acR~12
+Sturgill Simpson~3vDpQbGnzRbRVirXlfQagB~12
+Sub Focus~0QaSiI5TLA4N7mcsdxShDO~012
+Subliminal~5tHvjw07aaiv3mZ6qJdKzb~012
+Suede~6PHIK3kjWggLtVygsOtpqS~12
+Sufjan Stevens~4MXUO7sVCaFgFjoTI5ox5c~012
+Sumo~10AzTrYMPVVmpKoBP5bX9W~012
+Sun-El Musician~0W8WpLB5WoXLgiA193LXk6~12
+Sung Si Kyung~~012
+Superman Is Dead~3rfoqUCU1swxeUghdDj3lt~012
+Suprême NTM~4ko6Ysxtvx9EY9GEFslrIz~901
+Susana Baca~1DiaZsjdOzFCdk7Dw9KIs0~012
+Susumu Yokota~3ND5NWoKzlelYDDyWqSQpQ~9012
+Sven Väth~5TQaBSTOSypp7S4jfSnN3F~9012
+Svend Asmussen~52by2zEnqIhLTfdC3x7GMp~5679012
+Swedish House Mafia~1h6Cn3P4NGzXbaXidqURXs~12
+Systema Solar~2fsQcmsoEVZD4EHZOzARdx~12
+Sérgio Godinho~~78012
+Sólstafir~721C5U5rM8J0jjq6IQuSBK~012
+Sıla~5gFPi3KWXEwA9bLEO47Ow0~012
+T. Rex~3dBVyJ7JuOMt4GE9607Qin~712
+T99~~9012
+TELEx TELEXs~~12
+TINI~7vXDAI8JwjW531ouMGbfcp~12
+TKZee~~901
+TR/ST~64NhyHqRKYhV0IZylrElWu,7qAWGH2Lb2uIXlZI36YRiO~12
+TWOPEE~~12
+Taco Hemingway~7CJgLPEqiIRuneZSolpawQ~12
+Taeko Onuki~5QeCklzEEYSSLWeUxuWeBy~78012
+Tagoe Sisters~~12
+Takuro Yoshida~7uv8wNS8ConwlmWKpP8Lz7~89012
+Takuya Kuroda~4DbVGBurfbrdLW2ZwfwdmP~12
+Tal B~~12
+Tale Of Us~1UL813H5aj3e8ekE5RqWqc~12
+Tame Impala~5INjqkS1o8h1imAzPqGZBb~012
+Tamer Hosny~~012
+Tamikrest~6nZ1wn9URV4oWk4UKuG872~012
+Tamino~3IWdvItNhmdo282Wwp0CwH~12
+Tang Dynasty~3gAbcvLOMgHwAgNPN2bo8N~9
+Tangerine Dream~1BGN1IdyiSR0ZYrkoKNchl~89012
+Tarek Yamani~2SUJL3rs8CrkPCnc5kV6QK~12
+Tarkan~2yMN0IP20GOaN6q0p0zL5k~9012
+Tata Young~7dJ3pPuDcHLEwhtlZNJKcr~012
+Tate McRae~45dkTj5sMRSjrmBSBeiHym~12
+Tatsuro Yamashita~41hQ0PoEyj9xEBhwt73aWC~1
+Taxi Girl~4ztbfel6DJq0lL4wmTJN9Y~12
+Tay Iwar~~2
+Taylor Swift~06HL4z0CvFAxyc27GXpf02~012
+Teddy Afro~08oMhAUN23C91R1zltrR6p~
+Tedua~1AgAVqo74e2q4FVvg0xpT7~12
+Telex~6PzO2zYVuLxLwhZJfnP1Wj~82
+Tems~687cZJR45JO7jhk1LHIbgq~12
+Teoman~40KlwpvpKEQtZTJgbml8lT~9012
+Terje Rypdal~3EFzYPEP2mCQoqcLjoWwK1~789012
+Terno Rei~~12
+Thaitanium~~2
+Thanasis Papakonstantinou~~9012
+Thandi Ntuli~1g7pneoNO9Thq5oYQyR5Dy~12
+The 1975~3mIj9lX2MWuHmhNCA7LSCW~12
+The Angels~2PeqTZKroEc2oDwTfmB2al~2
+The Avalanches~3C8RpaI3Go0yFF9whvKoED~12
+The Bats~2YvNi4oPdBgD45gc1UycxW~6789012
+The Beach Boys~3oDbviiivRWhXwIE8hxkVV~6012
+The Beaches~~12
+The Beatles~3WrFJ7ztbogyGnTHbHJFl2~912
+The Beths~7DjwIxbe8kpw4pqnzAMoin~12
+The Black Skirts~6WeDO4GynFmK4OxwkBzMW8~012
+The Blaze~1Dt1UKLtrJIW1xxRBejjos~12
+The Cardigans~1tqZaCwM57UFKjWoYwMLrw~902
+The Cats~4mplweFSgMgpH03ruEMEMv~01
+The Chills~6soJo0dtX31T30OxtS4A39~89012
+The Clash~3RGLhK1IP9jnYFH4BRFJBS~78012
+The Clean~6LRmgzRManplPQghd2BMqz~89012
+The Corrs~1VbWUxZTRNY2gw3qZ1tg9W~9012
+The Cranberries~7t0rwkOPGlDPEhaOcVtOt9~9012
+The Damned~6VeL8VhaMjHTPc5uovFl3h~789012
+The Doors~22WZ7M8sxp5THdruNY3gXt~6789012
+The Dubliners~72RvmgEg2omdlMV9aExO6a~8901
+The Easybeats~~012
+The Funkees~~1
+The Gathering~2kO6zjt4a1OIqxOERhliEX~9012
+The Gloaming~~1
+The Go-Betweens~4HCubdy7diarb4KZo8etrq~78902
+The Guess Who~0cQuYRSzlItquYxsQKDvVc~6789012
+The Hard-Ons~~8012
+The Hives~4DToQR3aKrHQSSRzSz8Nzt~9012
+The Hollies~6waa8mKu91GjzD4NlONlNJ~69012
+The Human League~1aX2dmV8XoHYCOQRxjPESG~012
+The Impossibles~~012
+The Jolly Boys~1v1OQb42mLMk1qT3wyiNEu~8912
+The Kid LAROI~2tIP7SsRs7vjIcLrU85W8J~12
+The Kinks~1SQRv42e4PjEYfPhS0Tk9E~6789012
+The Knife~7eQZTqEMozBcuSubfu52i4~012
+The La De Da's~~6912
+The Last Dinner Party~~2
+The Latin Brothers~~78912
+The Legendary Tigerman~~2
+The Libertines~4fSPtBgFPZzygkY6MehwQ7~012
+The Linda Lindas~13dTrWNNrnZ3AkgNyQNKP5~2
+The Local Train~7b6Ui7JVaBDEfZB9k6nHL0~12
+The Martinez Brothers~~012
+The Murder Capital~18M7pJRsgFVjEBZ5ufmJAp~12
+The Neon Judgement~6mB1JVYIIk1NuBNBXcwrbk~89012
+The Orb~5HAtRoEPUvGSA7ziTGB1cF~9012
+The Paradise Bangkok Molam International Band~~12
+The Ramblers International~~672
+The Raveonettes~3LTXHU3DhiYzGIgF2PP8Q8~012
+The S.I.G.I.T.~~012
+The Savage Rose~6pB3VONh1Qw6G63r9WYFlI~7901
+The Skatalites~4og9jrin5xH5JiFPbeGUPb~9012
+The Smiths~3yY2gUcIsjMr8hjo51PoJ8~801
+The Soul Brothers~~789012
+The Stone Roses~1lYT0A0LV5DUfxr6doRP3d~8901
+The Strokes~0epOFNiUfyON9EYx7Tpr6V~012
+The Sugarcubes~1G0Xwj8mza6b03iYkVdzDP,6pPeAu0W9isg12fUOCCvPQ~8902
+The Tallest Man On Earth~2BpAc5eK7Rz5GAwSp9UYXa~012
+The Tielman Brothers~~912
+The Tragically Hip~0YMeriqrS3zgsX24nfY0F0~8012
+The Undertones~2WRStKp4ihGVUzlzWfv1Qt~8012
+The Vipers Skiffle Group~~1
+The Wanton Bishops~~12
+The Warning~2SmW1lFlBJn4IfBzBZDlSh~12
+The Weather Station~~12
+The Weeknd~1Xyo4u8uXC1ZmMpatF05PJ~12
+The Who~67ea9eGLXYMsO2eYQRui3w~689012
+The Yellow Diary~~12
+Thee Sacred Souls~~2
+Thegiornalisti~~12
+Thin Lizzy~6biWAmrHyiMkX49LkycGqQ~789012
+Thione Seck~~890
+This Is The Kit~0ZUyFEafMwocvApBjTXvdo~012
+Thomas de Pourquery~~12
+Thylacine~5If5Tdg66Q5X3L57G7A6Pn~12
+Tilahun Gessesse~~892
+Tim Bernardes~5SVFuUaS3BKAdJs6I8rVa4,7ApX6KeDtGFomyQhZCnTkJ~12
+Tim Maia~0jOs0wnXCu1bGGP7kh5uIu~79012
+Tinariwen~2sf2owtFSCvz2MLfxmNdkb~012
+Tito Double P~5eumcnUkdmGvkvcsx1WFNG~2
+Titãs~2euX7vCVnJy3TVEGfc0RCl~89012
+Tiziano Ferro~11TplWqOPQBTmg2eiSLt1m~012
+Tiësto~2o5jDhtHVPhrJdv3cEQ99Z~9012
+Tobias Rahim~1w2fVGZN37TieWhlqS8UwB~12
+Tocotronic~4WOaecAM3RMMmrbZzNx0vu~9012
+Todd Terje~49gaZqfow2v8EEQmjGyEIw~01
+Tom Zé~~679012
+Tomasz Stańko~~789012
+Tones And I~2NjfBq1NflQcKSeiDooVjY~12
+Toni Esposito~~70
+Tony Allen~6JpZEemWmunccsrHXFUOgi~7012
+Tony Effe~6CKch2otN4SPznHf9ms5JF~12
+Toomaj~5mBmrpiMC2lzIWCG0MDOYx~2
+Toquel~7AWAljMatr7bxddF4kWzXG~12
+Tory Lanez~2jku7tDXc6XoB6MO2hFuqg~12
+Toshiko Akiyoshi~3HnrKwN3HT9BXwyrDWQCFx~679012
+Totó La Momposina~~9012
+Toumani Diabaté~~012
+Touré Kunda~~012
+Tove Lo~4NHQUGzhtTLFvgF5SZesLK~12
+Toña La Negra~~89012
+Traffic Sound~~7012
+Trans-X~4JyfkCTV9FO5Yipee3f9EI~12
+Travis Scott~0Y5tJX1MQlPlqiwlOH1tJY~12
+Trentemøller~4O71i7ke5iIBX6RNSFoZbS~012
+Triana~~7012
+Tricky~6hhA8TKRNryM8FNzqCqdDO~9012
+Trio~417rMeQ1e1B90lsiS1iMZ1~902
+Trio Los Panchos~~69012
+Troye Sivan~3WGpXCj9YhhfX11TToZcXP~12
+Trueno~~12
+Tuan Tigabelas~~12
+Tullio De Piscopo~~789012
+Tulus~2iDVt6mFbtbDEZG5ax0dTi~12
+Tuna~17pbOSPIn3lmY0vHhOlKGL~12
+Turnstile~2qnpHrOzdmOo1S4ox3j17x~12
+Twister El Rey~~12
+Tyla~3SozjO3Lat463tQICI9LcE~12
+Tyler ICU~2oIQCM7hRZI9tS5b9S8rj4~2
+Tyler, The Creator~4V8LLVI7PbaPR0K2TGSxFF~12
+U2~51Blml2LZPmy7TTiAg47vQ~89012
+UZI~51DevdOxIJin6DB1FXJpD1~12
+Ukendt Kunstner~1d5Y2zrhRQ6R0plv652L67~12
+Underground Resistance~0tbuVFxbrGx2oiNbpetUGc~02
+Undergrunn~1LyYIhqdjG9R9VdIRSftBb~12
+Unknown Mortal Orchestra~1LeVJ5GPeYDOVUjxx1y7Rp~12
+Usted Señalemelo~~12
+VTSS~~12
+Vader~2s5DSt9VBNzAn2TbtDHzFZ~9012
+Valete~~012
+Vampire Weekend~5BvJzeQpmsdsFp4HGUYUEx~012
+Vance Joy~10exVja0key0uqUkk6LJRT~12
+Vanessa Paradis~1FmxE030Xe2H8Bn9bdv6Pd~89012
+Vangelis~1QZVk2Vfo8tXQX35msW5Ny,4P70aqttdpJ9vuYFDmf7f6~89012
+Varathron~3V9JzR4lFUlNvRgRuPO8x4~012
+Vassilis Tsitsanis~~78012
+Vaundy~2IUl3m1H1EQ7QfNbNWvgru~12
+Vava~1apmSb6aeHZyr9zUsy1Z9q~02
+Venerus~49faW2w8eguUIAG5c85KcD~12
+Verdena~058thnz6odaxoAN4n3cMBN~9012
+Veronica Maggio~2OIWxN9xUhgUHkeUCWCaNs~012
+Vetusta Morla~~012
+Via Vallen~6vnVPM49Yl9LSGqhnLAh1f~012
+Viagra Boys~2nAKP6etu8wXNnezKXgqgg~12
+Vianney~4Nrd0CtP8txoQhnnlRA6V6~12
+Vicente Fernández~2lfQbjZQ22dOUxNeBlCaHG,4PPoI9LuYeFX8V674Z1R6l~789012
+Vienna Art Orchestra~~89012
+Vieux Farka Touré~~012
+Vigen~0cuFX3PhgtIqQDKPLCL854~2
+Villagers of Ioannina City~~12
+Vini Vici~29zsVzEH33dD5QqxeL8dvy~12
+Vinicio Capossela~~9012
+Viniloversus~~012
+Violeta Parra~4ejp2yEDQIIJIy0iFpoI5B~6712
+Virgin Prunes~~82
+Viva Suecia~57s0ep3eNSg81D7ZxiuHbC~12
+Viviane Chidid~~12
+Vladimir Vysotsky~6hKLYGlOtGVNzZUuvS99Nw~012
+Voice of Baceprot~~12
+Volbeat~0L5fC7Ogm2YwgqVCRcF1bT~012
+Voodoo Jürgens~28q5mjN6vMChyzKBXJwYlT~12
+Vybz Kartel~2NUz5P42WqkxilbI8ocN76~012
+Vytas Brenner~~781
+Víctor Jara~~67012
+Vök~7oDTyDfeA2JE2jUZztkBj8~12
+WOS~5YCc6xS5Gpj3EkaYGdjyNK~12
+Wadih El Safi~~01
+Waldjinah~5YT20xTlcZCBOKpJ0qaceh~89012
+Wampi~~12
+Wanda~6Kg9EvjSnEm5swmrvWCJyB~12
+Warren Hue~4qcKNkdxUidhvUByB2eQ6g~12
+Waxahatchee~5IWCU0V9evBlW4gIeGY4zF~12
+We All Together~2NiUPMptQVZUavQTdvnJ2W~79012
+Wegz~4BKC2HOGEqtYz2Xbgp9N1q~12
+Westlife~5Z1CCuBsyhEHngq3U5IraY~9012
+Wet Leg~2TwOrUcYnAlIiKmVQkkoSZ~2
+When Chai Met Toast~~12
+Whipping Boy~3oadMDBL4Wv7F5lkVwRWy2~912
+Whispering Sons~2iIBcGbTd24FtVwuP9o2OT~12
+Who Killed Bruce Lee~~12
+WhoMadeWho~~012
+Wiley~7k9T7lZlHjRAM1bb0r9Rm3~012
+William Luna~0iw0Jy3qkvqcDpGJvIRFRw~9012
+William Onyeabor~755pQSGUy6rtPrUCbnJTvi~1
+Willie Nelson~5W5bDNCqJ1jbCgTxDD0Cb3~6789012
+Within Temptation~3hE8S8ohRErocpkY7uJW4a~9012
+Wizkid~3tVQdUvClmAT7URs9V3rsp~12
+Wolf Alice~3btzEQD6sugImIHPMRgkwV~12
+Wolf Parade~0XSqX2PB3C5dTMv7SZaxSm~012
+Wolfgang Muthspiel~~9012
+Wolfsheim~5kviXqIJ7Rv4BGSSsoCRxn~901
+Worakls~~012
+X Alfonso~2SkTDH2B8axbKWqDgDaIze~012
+X JAPAN~4VrqQQy6X0hlMtqY5gp6Wx~9012
+Xploding Plastix~0azLE0hIUlbMbV0g2Ezt9m~012
+Xutos & Pontapés~~89012
+YOASOBI~64tJ2EAv1R6UaZqc4iOCyj~12
+YOUNGOHM~~12
+YSY A~2qWK8K2Jfh67UqtwY8tCW6~12
+Yard Act~2h3ooJn8m8X8cL2g1BZ1Rd~2
+Yas~7b8pXheEOc28fyFJnQzqmL~12
+Yasmine Hamdan~5VElAWe58JiEzEl4vtjw7J~12
+Yaw Tog~~2
+Ye Vagabonds~~12
+Years & Years~5vBSrE1xujD2FXYRarbAXc~
+Yelle~0WbqAlM1WvfUD6dF7omThd~012
+Yellow Magic Orchestra~2JIf5JxI3ypOSfrfNIIMQE,4a57NWQ2gDab8cSx2yDONf~7812
+Yellowman~6yTNMMqumesCWhMJ47HB2a~89012
+Yemen Blues~~12
+Yes~7AC976RDJzL2asmZuz7qil~789012
+Yin Yin~~12
+Yomil y El Dany~~12
+Young Marco~~12
+Young Tak~~012
+Young Thug~50co4Is1HCEo8bhOyUWKpn~12
+Youssou N'Dour~77zlytAFjPFjUKda8TNIDY~89012
+Yung Beef~1rTUwYS38LkQTlT2fhikch~12
+Yung Lean~67lytN32YpUxiSeWlKfHJ3~12
+Yuri Buenaventura~7FIeKWN0FTtzvQ1i7Z1aTx~012
+Yussef Dayes~~12
+Yves Tumor~0qu422H5MOoQxGjd4IzHbS~12
+Yvonne Chaka Chaka~27JX5L90Wv4SBk4FJZVQcH~012
+Yüzyüzeyken Konuşuruz~7gobcoscOfsY0nOeqqFzvU~12
+Zach Bryan~40ZNYROS4zLfyyBSs2PGe2~12
+Zahara~6kw5sT8a7bcS9u7uVckgJq~012
+Zaho de Sagazan~38GSybQjdc6sxptciOkxMq~2
+Zaider~5Wuz885csKSCJoBNsOSCxz~12
+Zakes Bantwini~~12
+Zakir Hussain~6DDCjHWtL6jTl1B5wG8tF6~689012
+Zapato 3~~90
+Zara Larsson~1Xylc3o4UrD53lo9CvFvVg~12
+Zaz~1mbgj8ERPs8lWi7t5cYrdy~12
+Zbigniew Namysłowski~~01
+Zedd~2qxJFvFYMEDqd7ui6kSAcq~12
+Zeid Hamdan~70z9FptZNtsoQ8OeB3p9ks~12
+Zemfira~6oO3QiWdVj5FZQwbdRtsRh~
+Zen Circus~~012
+Zhou Shen~0BezPR1Hn38i8qShQKunSD~2
+Ziad Rahbani~~012
+Zico~4XpUIb8uuNlIWVKmgKZXC0~12
+Zina Daoudia~~12
+Zion.T~5HenzRvMtSrgtvU16XAoby~12
+Zita Swoon~0dOoJj1WKVRcJHlOXvszzE,59SiM3ClD8AGada5EGJ5G7,5WOblMJp9PbQDiG9zIDK09~90
+Zivert~1pvmXh50KezixmCHnp9XvV~12
+Zohar Argov~~89012
+Zouhair Bahaoui~0CaWnepnGfVPs8uNwOzav6~12
+Zoé~6IdtcAwaNVAggwd6sCKgTI~9012
+Zwangere Guy~2Sm4rGKWBnOQhdqDy4JJh0~12
+a-ha~2jzc5TC5TVFLXQlBNiIUzE~89012
+aespa~6YVMFz59CuY7ngCxTxjpxE~2
+alt-J~3XHO7cRUPCLOr6jwp8vsx5~12
+bbno$~41X1TR6hrK8Q2ZCpp2EqCz~12
+boy pablo~7wbkl3zgDZEoZer357mVIw~12
+brakence~4kqFrZkeqDfOIEqTWqbOOV~12
+chelmico~6sAONleCsmAyP87OHsVAPV~12
+coldrain~4pCVGaLWxDe4d8bsjsnmUM~012
+dEUS~3zMir00BoCKhwNTjlT61KN~9012
+deadmau5~2CIMQHirSU0MQqyYHq0eOx~012
+ericdoa~4hR6Bm9YYtktXzjmKhb1Cn~12
+girl in red~3uwAm6vQy7kWPS2bciKWx9~12
+k-os~3EZWlSBWlPsC8lCI2Y36Gl~012
+maNga~7rEIUw67hRTgievwuKQGSj~012
+múm~2aRc7OH6LKbppk6yUvG811,4mw86zm4QZIL8SksdyE6OU~012
+pH-1~~12
+sanah~0TMvoNR0AIJV138mHY6jdE~12
+slowthai~3r1XkJ7vCs8kHBSzGvPLdP~12
+t.A.T.u.~2Q3eZMfDQgT8MhPowKFXYO,7902s7cvHtLQV3K7875DAz~012
+tofubeats~2FzqIT8JP1gd3Tlo6ix1fT~12
+underscores~7HfUJxeVTgrvhk0eWHFzV7~12
+wave to earth~5069JTmv5ZDyPeZaCCXiCg~12
+Ángel Rada~~12
+Ángela Aguilar~3abT87tqQ4Q5PA5nw6CYyH~12
+Ásgeir~7xUZ4069zcyBM4Bn10NQ1c~12
+Édith Piaf~1WPcVNert9hn7mHsPKDn7j,7KwwuvecjDIIeGwQ3vQXRA~89012
+Émile Parisien~~12
+Étoile de Dakar~~801
+Ólafur Arnalds~7E3BRXV9ZbCt5lQTCXMTia~012
+İbrahim Tatlıses~0gPgE6wLLiPnrakh9WcsdQ~789012
+Şebnem Ferah~74xBVPWYoSf5pvo5IkePRO~012
+Σtella~~12`.split('\n').forEach(l=>{const[a,i,y]=l.split('~');if(i)ID[a]=i.split(',');if(y)YR[a]=DD(y)});
 // un brano vale solo se l'artista è proprio uno di quelli del paese: nome identico , non simile, e codice Spotify giusto se lo conosciamo
 const nm0=s=>norm(String(s).replace(/^the\s+/i,'')),isBy=(t,a)=>{const z=t.artists?.[0];return!!z&&(ID[a]?ID[a].includes(z.id):nm0(z.name)===nm0(a))};
-const names=(co,ge,d)=>((d>=2010&&RE[co]?.[ge])||AR[co]?.[ge]||[]).slice(0,7);
-const getDec=async(co,ge,d)=>{const id=co+'|'+ge+'|'+d,sk='d6:'+id;if(decs[id])return decs[id];let v=null;try{v=JSON.parse(store(sk))}catch{}
+const names=(co,ge,d)=>{const n=RE[co]?.[ge]||[],o=AR[co]?.[ge]||[],f=l=>l.filter(a=>!YR[a]||YR[a].includes(d)),k=l=>l.some(a=>YR[a]?.includes(d));return(d>=2010&&n.length&&k(f(n))?f(n):[...new Set([...f(o),...f(n)])].sort((p,q)=>!!YR[q]-!!YR[p])).slice(0,7)};
+const getDec=async(co,ge,d)=>{const id=co+'|'+ge+'|'+d,sk='d7:'+id;if(decs[id])return decs[id];let v=null;try{v=JSON.parse(store(sk))}catch{}
  if(!v){const l=names(co,ge,d),max=Math.max(3,Math.min(8,Math.ceil(16/(l.length||1)))),out=[];
   const rs=await Promise.all(l.map(a=>api('GET','/search?'+new URLSearchParams({q:`artist:"${a}" year:${d}-${Math.min(NOW,d+9)}`,type:'track',limit:10})).then(r=>[a,r])));
   for(const[a,r]of rs){let n=0;const seen=new Set;for(const t of r?.tracks?.items||[]){if(!t?.album)continue;const yy=+String(t.album.release_date).slice(0,4),nm=tidy(t.name||'');if(n>=max||dec(yy)!==d||t.album.album_type==='compilation'||BAD.test(t.name)||(d>=2000&&/remaster|re-?record|\b19\d\d\b/i.test(t.name+' '+t.album.name))||BAD.test(t.album.name)||seen.has(norm(nm))||!isBy(t,a))continue;seen.add(norm(nm));n++;out.push({a:who(t),t:nm,y:yy,u:t.uri,im:pic(t)})}}
   v=out;store(sk,JSON.stringify(v))}
+ if(!v.length&&!(ST[co+'|'+ge]||[]).some(z=>dec(z.y)===d)){ban(co,ge,d);if(M[co][ge]?.length>1)M[co][ge]=M[co][ge].filter(x=>x!==d)}
  return decs[id]=v};
+// genere vuoto: si toglie dall'elenco e si torna a scegliere
+const gone=()=>{const co=c().c,ge=g();run++;np={on:false};if(G().length>1)delete M[co][ge];gi=0;step=0;stz=[];k=-1;note='';busy=false;fly();render();save();if(G().length)popup(c().n,opts(),0,ge+': niente su Spotify, tolto')};
 const loadDec=async(d=dec(y))=>{const co=c().c,ge=g();if(!decs[co+'|'+ge+'|'+d]){busy=true;render()}let v;try{v=await getDec(co,ge,d)}finally{busy=false}if(co===c().c&&ge===g()&&step===2){stz=merge(stz,v);pick()}render()};
 // se in quel decennio non c'è niente, cerca nei decenni vicini dello stesso genere e paese: mai musica di altri
-const nearby=async me=>{const y0=y;for(const d of DS().slice().sort((a,b)=>Math.abs(a-dec(y0))-Math.abs(b-dec(y0)))){await loadDec(d);if(me!==run)return false;if(stz.length){let b=stz[0];for(const s of stz)if(Math.abs(s.y-y0)<Math.abs(b.y-y0))b=s;y=b.y;pick();if(dec(y)!==dec(y0))note='Niente '+dn(y0)+', ecco il più vicino';return true}}k=-1;note='Su Spotify non trovo artisti di qui';np={on:false};render();return false};
+const nearby=async me=>{const y0=y;for(const d of DS().slice().sort((a,b)=>Math.abs(a-dec(y0))-Math.abs(b-dec(y0)))){await loadDec(d);if(me!==run)return false;if(stz.length){let b=stz[0];for(const s of stz)if(Math.abs(s.y-y0)<Math.abs(b.y-y0))b=s;y=b.y;pick();if(dec(y)!==dec(y0))note='Niente '+dn(y0)+', ecco il più vicino';return true}}gone();return false};
 const uri=async s=>{if(s.u)return s.u;const sk='w:'+norm(s.a+s.t);let h=null;try{h=JSON.parse(store(sk))}catch{}if(h){s.im=h.im;return s.u=h.u};const r=await api('GET','/search?'+new URLSearchParams({q:s.t+' '+s.a.split(' & ')[0],type:'track',limit:10})),w=norm(s.a.split(' & ')[0]),ti=norm(s.t).slice(0,8),l=(r?.tracks?.items||[]).filter(Boolean),t=l.find(t=>norm(t.name).startsWith(ti)&&(ID[s.a]?isBy(t,s.a):t.artists.some(z=>norm(z.name).includes(w)||w.includes(norm(z.name))))&&!/karaoke|tribute/i.test(t.name));if(t){s.u=t.uri;s.im=pic(t);store(sk,JSON.stringify({u:s.u,im:s.im}))}return s.u};
 // dispositivi: la pagina stessa ("Mappamondo") oppure un'altra app Spotify
 let dev=store('dev')||'',devs=[],own='',np={on:false},cmd=0,sdk=null,seq=0;
@@ -1979,7 +2686,7 @@ const playAt=async keep=>{const s=stz[k];if(!s)return;const me=++seq;if(!keep)no
   if(!u1){stz.splice(k,1);pick();if(k<0&&!(await nearby(run)))return;if(me!==seq)return;y=stz[k].y;render();return playAt(keep)}
   await queue([s,...[...stz.slice(k+1),...stz.slice(0,k)].filter(z=>z.u&&z.u!==u1)].slice(0,40))}catch(e){if(me===seq){np.on=false;fail(e)}}};
 // tutto il genere mescolato, sempre e solo artisti del paese
-const mix=async()=>{const me=++seq,co=c().c,ge=g();note='Mescolo '+ge;render();try{for(const d of DS()){await loadDec(d);if(me!==seq||co!==c().c||ge!==g())return}const l=stz.filter(z=>z.u);if(!l.length){note='Su Spotify non trovo artisti di qui';return render()}for(let i=l.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[l[i],l[j]]=[l[j],l[i]]}k=stz.indexOf(l[0]);y=l[0].y;touched=true;note=l.length+' brani mescolati';await queue(l.slice(0,50))}catch(e){if(me===seq){np.on=false;fail(e)}}};
+const mix=async()=>{const me=++seq,co=c().c,ge=g();note='Mescolo '+ge;render();try{for(const d of DS()){await loadDec(d);if(me!==seq||co!==c().c||ge!==g())return}const l=stz.filter(z=>z.u);if(!l.length)return gone();for(let i=l.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[l[i],l[j]]=[l[j],l[i]]}k=stz.indexOf(l[0]);y=l[0].y;touched=true;note=l.length+' brani mescolati';await queue(l.slice(0,50))}catch(e){if(me===seq){np.on=false;fail(e)}}};
 const stop=()=>{};const pause=async()=>{seq++;cmd=Date.now();np.on=false;render();try{await api('PUT','/me/player/pause')}catch(e){if(e.code!=='negato')fail(e)}};
 const resume=async()=>{if(k<0&&!np.uri)return mix();if(k>=0&&(!np.uri||np.uri!==stz[k].u))return playAt();np.on=true;render();try{await send()}catch(e){np.on=false;fail(e)}};
 let wy=null,dice=null;// wy = anno scelto da te: resta quando cambi paese o genere
