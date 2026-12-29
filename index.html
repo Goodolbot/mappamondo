@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><title>Mappamondo musicale</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mappamondo">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:wght@900&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{color-scheme:light;background:#ff5a1f;color:#111;font:900 16px/1.1 Doto,"Courier New",monospace;overflow-x:clip}
+main{position:relative;height:100%;min-height:520px;overflow:hidden;user-select:none;-webkit-user-select:none}
+#globe{position:absolute;left:0;top:0;width:100%;height:100%;cursor:grab;touch-action:none}
+#panel{position:absolute;display:flex;flex-direction:column;gap:1.05em;-webkit-text-stroke:.6px currentColor}
+a,button{font:inherit;color:inherit;text-decoration:none;cursor:pointer;border:0;padding:0;background:none;-webkit-text-stroke:inherit}
+:focus-visible{outline:3px solid #111;outline-offset:3px}
+#pills{display:flex;gap:.6em}
+#pills>*{font-size:1.375em;height:2.36em;border-radius:1.2em;padding:0 1.05em;background:#111;color:#f5f4ef;display:flex;align-items:center;white-space:nowrap;overflow:hidden}
+#pills .on{background:#f5f4ef;color:#111}
+h1{margin:0;height:2.08em;font-size:3.25em;line-height:1.04;font-weight:900;letter-spacing:-.02em;display:flex;align-items:flex-end;-webkit-text-stroke:0}
+h1 span{overflow-wrap:anywhere;max-height:100%;overflow:hidden}
+#sub{font-size:1.6em;margin-top:.5em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+#ctl{display:flex;gap:.75em}
+#ctl .r,#go{height:4.75em;border-radius:2.4em;background:#111;color:#f5f4ef;display:flex;align-items:center;justify-content:center}
+#ctl button.r{width:4.75em}#ctl svg{width:1.75em;height:1.75em}
+#go{min-width:9.4em;padding:0 1.5em;background:#f5f4ef!important;color:#111!important}#go span{font-size:1.6em}
+#list>*{font-size:1.5em;width:100%;min-height:2.1em;border-top:2px solid #111;display:flex;justify-content:space-between;align-items:center;gap:.6em;text-align:left}
+#list span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}#list span+span{flex:none}
+#svc{display:flex;gap:.4em;margin-left:-.7em}
+#svc button{font-size:1.2em;min-height:max(44px,2.1em);padding:0 .7em;border-radius:1.3em}
+#svc [aria-pressed=true]{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.35em}
+#msg{margin:-.7em 0 0;font-size:1.15em;line-height:1.2;min-height:1.2em}
+#dial{position:absolute;left:0;right:0;bottom:0;background:#f5f4ef;touch-action:none;cursor:ew-resize;outline-offset:-5px}
+#dial canvas{position:absolute;inset:0;width:100%;height:100%}
+#dial span{position:absolute;white-space:nowrap;line-height:1;transform:translateX(-50%);-webkit-text-stroke:.6px currentColor}
+#big{position:absolute;white-space:nowrap;line-height:1}
+#setup{position:absolute;display:flex;flex-direction:column;gap:1em;-webkit-text-stroke:.6px currentColor}
+#setup h1{height:auto}#setup p{margin:0;font-size:1.4em;line-height:1.3}#setup label{font-size:1.4em;display:grid;gap:.4em}
+#setup input{font:900 max(16px,1em) Doto,monospace;-webkit-text-stroke:.6px currentColor;width:100%;min-height:48px;padding:0 .7em;border:2px solid #111;border-radius:0;background:#f5f4ef;color:#111;appearance:none;user-select:text;-webkit-user-select:text}
+#setup .b{align-self:flex-start;font-size:1.6em;min-height:max(48px,2.6em);padding:0 1.3em;border-radius:2em;background:#f5f4ef}
+#setup code{font:inherit;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;text-decoration:underline}#copy{text-decoration:underline;min-height:44px;padding:0 .5em}
+.gate #panel{display:none}
+[hidden]{display:none!important}
+</style></head><body>
+<main id="main">
+<canvas id="globe" role="img" aria-label="Globo a punti: trascina per girarlo, tocca un paese"></canvas>
+<section id="panel">
+<div id="pills"></div>
+<div><h1><span id="head">Mappamondo musicale</span></h1><div id="sub">Carico il mondo</div></div>
+<div id="ctl"><button class="r" id="prev" type="button" aria-label="Precedente"></button><span id="slot" style="display:contents"></span><button class="r" id="next" type="button" aria-label="Successivo"></button></div>
+<div id="list"></div>
+<div id="svc" role="group" aria-label="Dove suona"></div>
+<p id="msg" role="status"></p>
+</section>
+<form id="setup" hidden><h1>Collega Spotify</h1>
+<div id="cidrow" style="display:contents"><p>Nel pannello sviluppatori di Spotify metti questo Redirect URI: <code id="back"></code> <button type="button" id="copy">Copia</button></p>
+<label for="cid">Client ID<input id="cid" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40"></label></div>
+<button class="b" type="submit">Accedi</button><p id="gm" role="status"></p></form>
+<div id="dial" role="slider" tabindex="0"><canvas id="tk"></canvas><div id="labs"></div><div id="big"></div></div>
+</main>
+<script>{
+const $=i=>document.getElementById(i),el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
+// Paesi in ordine alfabetico: sigla, nome, longitudine, latitudine. MAP usa lo stesso ordine (numero = posizione + 2; 1 = altra terra, 0 = mare).
+const P=[
+{"c":"AR","n":"Argentina","x":-64,"y":-35},
+{"c":"AU","n":"Australia","x":134,"y":-25},
+{"c":"AT","n":"Austria","x":14,"y":47.5},
+{"c":"BE","n":"Belgio","x":4.5,"y":50.6},
+{"c":"BR","n":"Brasile","x":-52,"y":-11},
+{"c":"CA","n":"Canada","x":-100,"y":57},
+{"c":"CL","n":"Cile","x":-71,"y":-33},
+{"c":"CN","n":"Cina","x":104,"y":35},
+{"c":"CO","n":"Colombia","x":-73,"y":4},
+{"c":"KR","n":"Corea del Sud","x":128,"y":36.5},
+{"c":"CU","n":"Cuba","x":-79,"y":21.8},
+{"c":"DK","n":"Danimarca","x":9.5,"y":56},
+{"c":"EG","n":"Egitto","x":30,"y":27},
+{"c":"ET","n":"Etiopia","x":39.5,"y":9},
+{"c":"FR","n":"Francia","x":2.5,"y":46.6},
+{"c":"DE","n":"Germania","x":10.3,"y":51},
+{"c":"GH","n":"Ghana","x":-1.2,"y":8},
+{"c":"JM","n":"Giamaica","x":-77.3,"y":18.1},
+{"c":"JP","n":"Giappone","x":138,"y":36.5},
+{"c":"GR","n":"Grecia","x":22.5,"y":39},
+{"c":"IN","n":"India","x":79,"y":22},
+{"c":"ID","n":"Indonesia","x":114,"y":-1},
+{"c":"IR","n":"Iran","x":54,"y":32.5},
+{"c":"IE","n":"Irlanda","x":-8,"y":53},
+{"c":"IS","n":"Islanda","x":-18.6,"y":65},
+{"c":"IL","n":"Israele","x":35,"y":31.4},
+{"c":"IT","n":"Italia","x":12.5,"y":42.8},
+{"c":"LB","n":"Libano","x":35.9,"y":33.9},
+{"c":"ML","n":"Mali","x":-2,"y":17},
+{"c":"MA","n":"Marocco","x":-6,"y":32},
+{"c":"MX","n":"Messico","x":-102,"y":24},
+{"c":"NG","n":"Nigeria","x":8,"y":9.5},
+{"c":"NO","n":"Norvegia","x":9,"y":61},
+{"c":"NZ","n":"Nuova Zelanda","x":172,"y":-41},
+{"c":"NL","n":"Paesi Bassi","x":5.5,"y":52.2},
+{"c":"PE","n":"Perù","x":-75,"y":-9},
+{"c":"PL","n":"Polonia","x":19,"y":52},
+{"c":"PT","n":"Portogallo","x":-8,"y":39.6},
+{"c":"GB","n":"Regno Unito","x":-1.5,"y":53},
+{"c":"RU","n":"Russia","x":90,"y":61},
+{"c":"SN","n":"Senegal","x":-14.5,"y":14.4},
+{"c":"ES","n":"Spagna","x":-3.6,"y":40.2},
+{"c":"US","n":"Stati Uniti","x":-98,"y":39},
+{"c":"ZA","n":"Sudafrica","x":24,"y":-29},
+{"c":"SE","n":"Svezia","x":15,"y":62},
+{"c":"TH","n":"Thailandia","x":101,"y":15},
+{"c":"TR","n":"Turchia","x":35,"y":39},
+{"c":"VE","n":"Venezuela","x":-66,"y":7}];
+// Mappa del mondo a caselle di un grado, compressa: coppie (paese, quante caselle)
+const MAP='A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_AhBMA_A_A_A_AxHCABHVAPBZA_A_A_A_AnHZAEBnACBJA_A_A_A_AYHHAGHNADBzAjiCABiDAWpEAppHA_A_AoHVAIBvAeiIACiEA_AFpHA_A_AVHDAFHFABHDADHEABHNACB1AgiHA_ASpFA_A_AKHDAEHBAQHBAGHKAJByAhiEAEiBA_ARpCA_A_AHHEAIHCAHHDACHFACHKAJBxA_AXpEAgpLA_A_AFHHABHDAFHDACHCABHGABHFAWBnA_AOpGAbpYAXpIA_AmHCAWHFACHBAZBlA_ANpDAbpYA_A_HIAJHCAEHEABHFACHDACHCABHDAWBjA_AMpDAYpgABpFAEpEANpDA_AdHGABHJABHDADHFABHCAEHJADHBAWBhA_ALpEANpEAIpwAKpHAipBA3HEABHOAFHDABHDADHQABHBARBhA_ALpEAMpEABpCABp1ADpBACpCABpNAwsKAmHKAHHEADHUAOBdACBBAviHAkpGABp_pXAlsWHCAEHPADHOADHEABHEAFHEAFHKANBCABBbAqiIBDiCpCAbpEADpGABp_pfACpIACpCALsaHbAGHDAHHBADHGACHFAGHHAQBYAsiCuBiBuCBGpKAOpCADpKACpFABp_puAMsXH1ABHGAEHCACHJAKBVAviCuIBGpLADpCACpZACp_pvABpDAGsBACsVH6AJHMAJBSATaBAciCuJBGpDADpFADpcABp_psABpHAEsbH2ABHBALHGADHCAKBNARaJAaiCuIADBFpFAFp_p_pOAGpBAIsBADsUH1ACHEAEHDABHIAOBLATaHAaiDuHADBGpFACp_p_pPAKsCAJsUHyAFHCACHBAJHHAOBKAyiDuIACBIp_p_pXAQsYHxAIHCAEHBAIHCARBHAxiGuGADBKp_p_pUABpBAPsZHvAQHGAXBGAwiHuFAEBJp_p_pBACpDACpJAWsRACsFHvAQHIAYBDAwiHuGAEBGp_p_pBAHpJAbsIACsCAKsCHCsBHoARHJADHCA_AGiHuGAHBCABp_p6ACpEAFpDAosDAQsEHpAPHKABHEA6oCAJiDACuGAHBDp_pzASpDAosCABsDASsBHoAQHPA4oEAMNBABuFAFBBABBDp_pyARpGAlsCAaHsALHPA4oDALNDABuEAFBHp_pvASpHAisCAdsCHsAIHSA2oEAKNCABNCuBAHBKp_pqATpHAhsBAhHxACHXAwZCoBACoDAKRBAGmDABpDBIpiBGp_pDATpFA_ADHBADHvADHXAvZDADoDAHRHmKBJpcBMpBBEp_ABpBANpEA_AJHuADHXAvZCADoGACkDRHmJBJpdBSpqJFpPABpBANpCA_ALHwABHWABHBAzoFADkCRJmJBKpQBDpIBTpSBDpTJHpOABpBAOpBA_ALHBABH_HDACHCAzoCAEQCFDRHBDmIBMpNBjpHBCpFBEpRJIpOABpCA_AaHCABH5ADHCAEHCABHBA0QIRHBGmEBRpHBopCBTpFBDJNpLACpCA_AeseHYABHDAGHGAwQNRFEEBXpHBnJCBcJPpJACpBA_AesBABskHVAJHBABHBAyQKBDRBEGBVpKBmJEBdJPpFADpBA_AesnHPsCHDABHBACHBA6QIBEcEEBBQABBDADpLBBADBeJIBaJRpEAEpCA_AdspHMsDHHA8QIcGABBQADpCACpLAFBdJJBYJSpEA_AksqHGsIACHCA_QIcFADBOAJpJADBeJOBRJUpFAGUBA_AesqHDsJA-rDADQJADcEACBMAMpIADBeJPBPJUpEAGUEA_AcspHDsJA-rKQCAIcDAEBKAOBDpDAFBbJWBGJWBBAJUEA_Ads1A-nDrIAKcEADBFVBBBVBwBAEwFAEwCBEpBBBAFBYJyBCA_ArsyA_ACnCrIAHcCAFcDABBCVDACwBACwPBGADBWJBBBJsABJDBEALUCA_AfsyA_ACnCrHAIcCAGcBADVDADwSYBBEAEBVJtADJBACBDAMUCA_AgswA_ADnCrHAVVDACwSYEBBAFBVJrAHBDAMUBA_AhsvA_AEnCrGAOcCAGVCAEwSYFAEBBYEBQJsABJCAELDAJUDA_AisuA_AHrBAGBKALVBAGwCABwCACwBBIYQBPJtAFLDAHUFA_AjstA_AHfBADBNAZBKYPBRJqAHLCAEUIA_AksrA_AHfFBMAaBKYPBNWFJpAGLBAEUDABUCA_AqsnA_AIfGBNAYdBBKYPBNWFJqAJUEA_AugCsjA_AIfIBQAGBCAMbBBLYOBOWDJrAJUCA_AwgCABgCsEgCsZA_AIfGBUAEBFOCADOBAEBNYNBNWFJrAIUBA_AygBACgIsYA_AIfFBYABBFOKBNYOBMWGJpA_A9gBACgIsBgCsGAEsCAGsCA_AIfDBgOHABOCBNACYLBMWHBDJnA_A9gBABgMsEANsCA_AHfCBiOJABBNADYLBKWJBEJIWDJaA_A8gDABgLsDAOsDA_AEfEBiOIADBNAEYKBHWNBFWBBDWFBCJWA_A_gBADgKsCAPsCABBBA_ABfCBlOJACBOAHYGBHWRBBWHBEJVA_A_ACgBACgMAQsBA_ACfDBlOKACBNABBBAHYDBJWSBBWFBDJVA_A_ADgBADgKA_AUfCBHeCBdOKACBOADBDAKBEWRBEWCBEJVACBBA_A_AFgJA_ATfCBIeDBcOLADBUAJWVBCWCBGJSADBBA_A_AHgIAOMBABMDA_fCBIeFBaOLADBVAKWTBCABBHJDBFJIAFBBA_A_AIgIASMCA8fCBJeGBlACBUALWRAFBJJBBGABJCA_A_ARgJAHgDAKMCA7BKeIBjADBTAOWOAGBOA_AisBAygJAFgEAOBDA2BKeJBiAEBRAPWMAJBEvDBFADJCA_A_ATgJACgFAOBGABBBAyBKeKBiADBQAQWLAKBEvDBFADJBA_A_AXgKBDA_AJBKeKBjADBNASWKALBEvHBCANBCA_A_ANgIBDA_AIBCqBBIeKBjAEBKAUWJAMBFvGBDAMBCA_A_ATgBBIA_AEqEBFeLBlADBJAWWGASBBvHBDALBCA_A_AUBJA_ADqFeKBoPCBBACBGAZWGASBBvGBEALBCA_A_AWBGA_AEBDqCeJBHhCBePGABBEAcWFASBBvDBHANBCA_A_AXBEA_ADqBBDqBeIBIhKBWPGBBAgWFASBBvBACvBBGAPBBA_A_AXBCALKBA4BIeDBJhKBVPHBBAGBCAZWEATvBADBGANBBACBBA_A_AWBDAHKDxBABxFACxBABBBAuBHeDBCSDBEhJBVPJBBABBGAZWEASBBAFBDAMBBA_A_AeBCACBBADKDxBABxKAvBLSDBDhKBVPJBIAZWDABBBARvBAGBBAMBBAGBBA_A_AYBEACBBKExNAvBKSEBChJBWPMBEAbWBACBBARvCAXBBABBBA_A_AbBBACKGxLBCAuBKSEBChJBWPNBDAeBCARvBAWBBABBDA_A_AeKHxJBDAvBISEBChHBZPLBDAfBCASBBvBAOBCAGBBA_A_AfKKxHBHQBArBHSDAFhEBaPKBEAzBDANBDA_A_AmKJxHGBBGQCAsBBANhCBcPHBFAwXCADBCALBFA_A_AmKKxDGEBGQCGBA9BdPBBHAyXCACBCAKBDXBA_A_AmKMxDGEBGQBGCA9BkA0XCACBCAHBEXDA_A_AlKJGDxDGFBBGIA7BkA2XDABBBAFXBBFXDAKXBA_A_AZBDKHGUA7BiA4XEAGXJACXEAEXBA_A_AZBFlBKEGVA6BhA6XEAFXJAOXBA_A_AUBFlCKFGYA2BhA7XDAGXHACXDAJXDA_A_ATBElHGZABGBA1BfA8XFAEXHACXDALXBACXEA_A_AOBClHKBGfAyBdA-XEAIXCADXBABXBAEXBADXBACXIBCA_A_AKlBBBlIGhAxBcA_ABXDAQXBANXFBEA_A_AIlIGmAvBbA_ACXCAQXBALXBADXDBFACBBABBCA_A_ABlIGmAvBbA_AEXDAZXBADXDBHAHBBA_A9lGGnAwBaA_AFXGAZXDBGALBBA_A7lFGnAwBaA_AMXBACXCABXBABXBADBBANXBBCADBCA_A_AHlGGlAxBbA_AQXBAEXBAWBCALBCA_A5lHGDBDGdAxBbA_AvBBA_A_AGlIBEGcAzBaA_AdDBAJDBA_A_AOlIBFGaAzBcAIBBA_ASDGAFDBA_A_APlHBIGWA0BcAIBBA_ARDGAGDCA_A_AOlHBJGVAzBdAHBCA_ANDCABDHAGDDA_A_AOlGBJGVAzBcAHBDA_ALDMAGDDA_A_AQlEBLGTAzBcAEBGA_ALDOADDFAVBBALBBA_AulBBMGTAzBaAGBFA_AKDSABDFAgBBA_AwIBBLGSA0BYAIBFA_AKDYA_A_ASICBKGSA1BWAJBFA_AJDaA_A_ARIBBLGSA1BWAJBFA_AGDfAPBBA_A-ICBKGRA3BVAIBFA_AEDiAQBBA_A9ICBBCCBBCCBGGOA4BPtCBFAHBFA_ADDkA_A_AOIDCGBFGLA7BNtFBDAJBEA_ADDlA_A_AMIDCJBFGHA-BMtFBDAJBDA_ADDnA_A_ALIDCKBDGHA_BFtBBCtBBCtGBBAMBBA_AFDnA_A_AKICCLBDCBGFA_ABBFtBBBtJBCA_ARDoA_A_AKICCMBBCBGGA_ABBFtNA_ASDnA_A_AKIBCOGHA_ACtBBDtMA_AUDnA_A_AJIBCNGHA_AEtKBCtCA_AVDmA_A_AJICCMBCGGA_AEtOA_AVDmA_A_AJICCMBDGEA_AGtMA_AXDlA_A_AKIBCMBFGBA_AHtLA_AYDKAIDSA_A_AKICCMBEGBA_AItJA_AZDJALDCABDNA_A_ALICCMABBDA_AKtCA_AgDDAQDBABDOA_A_AKIDCNA_A_A_AGDMAXjBA_AyICCOA_A_A_AIDKAYjBA_AwIDCOA_A_A_AIDKAZjBA_AwICCMA_A_A_ANDBABDCAcjDA_AuIBCKA_A_A_AvjDA_AuICCKA_A_A_AwjCA_AuICCHA_A_A_AVDDAYjCABjBA_AvICCJA_A_A_ATDDAXjDA_AyIBCHA_A_A_AWDBAXjDA_AyIDCGA_A_A_AsjDA_AzIDCFA_A_A_AtjEA_AzIDCFA_A_A_AujCA_A0IDCGA_A_A_A_A_AjIECFA_A_A_A_A_AkIDCFA_A_ALBBA_A_A_AaICCEA_A_A_A_A_AnIDCDAJBCA_A_A_A_A_AdIEA_A_A_A_A_ApIFCBA_A_A_A_A_ApIDCDA_A_A_A_A_AqIBA_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A_A2BCA_A_A_A_A_AoBBA_A_A_A_A_AqBBA_A_A_AJBBA_A_AfBDA_A0BGAsBEAGBEAPBGA_A_AeBDA_AyBMAWB_BBA_A_AUBDA_AtBaAKB_BIA_A_AMBCACBFA_AgBGACBeAHB_BSA_A_AEBDABBGA_AFBEACBKACBsAFB_BZA_A9BHABBGAyBCACB_BMAEB_BkA_A7BGAwB_B_B6A-BCACBCASBFADBKAEBDAFBMAtB_B_B7A3BKABBCADBHABBBAKBmAvB_B_B4AwB_BSAuB_B_B5AyB_BNAqB_B_B_BDAmB_BUArB_B_B_BHAgBDAEB_BQAdBFAIB_B_B_BOAfBDAKB_BJAaBIANB_B_B_BCA0B_BLAHBGAGBIAQB_B_B_BBAtB_BbAYB_B_B_BNAuB_BfAEB_B_B_BeAqB_B_B_B_B_BIALBFABBHAUB_B_B_B_B_BKACBfABB_B_B_B_B_B_B_B_B_B_B_B_B_B_B_B_B_B_B_B_B_B_B_B_B_B_B_B_BE',MW=360,MH=180;
+// Generi che esistono in ogni paese. Cifre = decenni: 5=anni 50 ... 9=anni 90, 0=2000, 1=2010, 2=2020
+const M={};`AR:Tango 5678,Rock 678901,Folk 5678,Cumbia 9012,Trap 12,Elettronica 012
+AU:Rock 678901,Pub rock 78,Punk 789,Synth-pop 80,Indie rock 9012,Psichedelia 12,Elettronica 9012
+AT:Pop 78901,Downtempo 90,Techno 9012,Jazz 6789012
+BE:Chanson 5678,New beat 8,EBM 89,Techno 9012,Pop 678901,Indie rock 9012
+BR:Bossa nova 5678,Samba e MPB 56789012,Tropicália 67,Soul e funk 789,Rock 78901,Baile funk 9012,Metal 89012
+CA:Folk 6789012,Rock 678901,Indie rock 9012,Synth-pop 8012,Hip hop 9012,Elettronica 9012,Jazz 5678901
+CL:Nueva canción 6789,Rock 678901,Pop 9012,Cumbia 678901,Techno 9012
+CN:Rock 89012,Cantautori 89012,Pop 89012,Hip hop 012,Post-punk 012
+CO:Cumbia 56789012,Salsa 789012,Vallenato 56789012,Champeta 789012,Rock 89012,Reggaeton 012
+KR:Trot 56789012,Rock psichedelico 67,Ballad 89012,K-pop 9012,Hip hop 9012,Indie rock 9012
+CU:Son cubano 56789012,Mambo e cha cha cha 5,Nueva trova 6789,Jazz latino 789012,Timba 9012,Hip hop 9012,Reggaeton 012
+DK:Jazz 5678901,Rock 6789012,Pop 789012,Metal 89012,Elettronica 9012
+EG:Canzone araba 5678,Shaabi 789012,Pop 89012,Jazz 789,Hip hop 012,Mahraganat 012
+ET:Ethio-jazz 679012,Swing etiope 567,Pop 89012
+FR:Chanson 56789012,Pop 6789012,Jazz 5678901,Rock progressivo 78,Synth-pop 8012,Hip hop 89012,Downtempo 90,House 9012,Elettronica 789012
+DE:Schlager 56789012,Krautrock 67,Elettronica 789012,Neue Deutsche Welle 78,Metal 789012,Synth-pop 8901,Techno 89012,Hip hop 9012,Ambient 789012
+GH:Highlife 56789012,Afrobeat 78,Hiplife 9012,Gospel 789012,Afrobeats 012
+JM:Mento 5,Ska e rocksteady 6,Reggae 6789012,Dub 789,Dancehall 789012
+JP:Enka 56789012,Jazz 56789012,Folk 67,Rock psichedelico 67,City pop 78,Synth-pop 789,Ambient 789012,Shibuya-kei 90,J-pop 9012,Metal 89012
+GR:Rebetiko 5,Laiko 56789012,Entechno 6789012,Rock 6789012,Elettronica 789012,Metal 89012
+IN:Classica indiana 56789012,Bollywood 56789012,Rock psichedelico 67,Bhangra 789012,Rock 789012,Hip hop 012
+ID:Kroncong 567,Gamelan 56789012,Dangdut 789012,Rock 789012,Pop 6789012,Metal 9012
+IR:Classica persiana 56789012,Pop 67,Rock psichedelico 67,Rock 9012,Hip hop 012
+IE:Folk 56789012,Rock 6789012,Punk 789,Pop 89012,Shoegaze 890,Post-punk 78012
+IS:Art pop 89012,Post-rock 9012,Elettronica 9012,Indie rock 9012,Metal 9012
+IL:Folk 567,Rock 6789012,Mizrahi 789012,Psytrance 9012,Hip hop 9012
+IT:Pop 56789012,Cantautori 6789012,Colonne sonore 5678,Rock progressivo 7,Italo disco 78,House 89012,Punk 789,Hip hop 9012,Jazz 56789012,Neapolitan power 78,Trap 12
+LB:Canzone araba 56789,Pop 9012,Jazz 789012,Indie rock 012,Belly dance 67
+ML:Orchestre mandinghe 6789,Desert blues 89012,Kora 789012,Wassoulou 789012,Pop 9012
+MA:Chaabi 56789012,Gnawa 789012,Folk 789,Raï 89012,Hip hop 9012
+MX:Bolero 5678,Mariachi e ranchera 56789012,Rock 56789012,Cumbia 6789012,Son jarocho 56789012,Pop 789012,Elettronica 9012,Corridos 789012
+NG:Highlife 5678,Jùjú 56789,Afrobeat 6789012,Funk 78,Fuji 789012,Reggae 89,Afrobeats 012
+NO:Jazz 6789012,Pop 89012,Black metal 89012,Downtempo 90,Ambient 9012,Elettronica 9012
+NZ:Rock 6789012,Indie rock 89012,Reggae 789012,Pop 789012,Hip hop 9012
+NL:Rock 678901,Indorock 5,Pop 6789012,Hardcore 9012,Trance 9012,Techno 89012,Metal 89012
+PE:Vals criollo 5678,Chicha 6789012,Huayno 56789012,Rock psichedelico 67,Afroperuviana 56789012,Punk 8
+PL:Jazz 56789012,Rock 6789012,Punk 789,Poesia cantata 6789,Pop 789012,Hip hop 9012,Metal 89012
+PT:Fado 56789012,Canzone di protesta 67,Rock 789012,Hip hop 9012,Kuduro e batida 012
+GB:Skiffle 5,Beat 6,Folk 6789012,Rock psichedelico 67,Rock progressivo 67,Glam rock 7,Metal 789012,Punk 789,Post-punk 78012,Synth-pop 78012,Shoegaze 89,Trip hop 90,Britpop 9,Jungle e drum'n'bass 9012,House 89012,Grime 012,Dubstep 01,Ambient 789012,Soul 6789012
+RU:Bardi 5678,Rock 789012,Post-punk 89012,Pop 789012,Elettronica 789012,Hip hop 9012
+SN:Orchestre afrocubane 678,Mbalax 789012,Folk 89012,Hip hop 89012
+ES:Flamenco 56789012,Copla 56,Pop 6789012,Rock 6789012,Rumba 6789012,Punk 789,Elettronica 9012,Indie rock 9012,Trap 12
+US:Jazz 56789012,Blues 56789012,Rock and roll 5,Country 56789012,Soul 56789012,Folk 56789012,Rock psichedelico 67,Funk 678,Disco 78,Punk 789012,Hip hop 789012,House 89012,Techno 89012,Metal 789012,Grunge 89,Indie rock 89012,R&B 9012
+ZA:Kwela 5,Jazz 56789012,Mbaqanga 6789,Isicathamiya 56789012,Afropop 789012,Kwaito 90,House 9012,Amapiano 12,Gqom 12
+SE:Pop 56789012,Jazz 56789012,Folk 6789012,Rock progressivo 67,Metal 89012,Indie rock 9012,Elettronica 9012,Punk 789
+TH:Luk thung 56789012,Mor lam 6789012,Rock 6789,Pop 89012,Hip hop 9012
+TR:Türkü 56789012,Rock psichedelico 67,Arabesk 6789012,Pop 6789012,Rock 9012,Hip hop 9012,Elettronica 9012
+VE:Joropo 56789012,Gaita zuliana 6789012,Salsa 6789012,Rock 6789012,Elettronica 789,Ska 89012`.split('\n').forEach(l=>{M[l.slice(0,2)]=Object.fromEntries(l.slice(3).split(',').map(s=>{const i=s.lastIndexOf(' ');return[s.slice(0,i),[...s.slice(i+1)].map(n=>(+n<5?2000:1900)+n*10)]}))});
+// Brani pronti: paese|decennio|genere, poi artista ~ titolo ~ anno
+const S=`FR|1990|Downtempo
+Air~La femme d'argent~1998;Air~Sexy Boy~1998;Dimitri from Paris~Sacré Français~1996;St Germain~Alabama Blues~1995;Kid Loco~A Grand Love Theme~1997
+FR|1960|Pop
+Françoise Hardy~Tous les garçons et les filles~1962;France Gall~Laisse tomber les filles~1964;Jacques Dutronc~Et moi, et moi, et moi~1966;Serge Gainsbourg & Brigitte Bardot~Bonnie and Clyde~1968
+FR|2000|House
+Daft Punk~One More Time~2000;Modjo~Lady (Hear Me Tonight)~2000;Alan Braxe & Fred Falke~Intro~2000;Justice~D.A.N.C.E.~2007
+DE|1970|Krautrock
+Neu!~Hallogallo~1972;Can~Vitamin C~1972;Kraftwerk~Autobahn~1974;Harmonia~Watussi~1974;Faust~Krautrock~1973
+BR|1960|Bossa nova
+Stan Getz & João Gilberto~The Girl from Ipanema~1964;Sérgio Mendes & Brasil '66~Mas que nada~1966;Marcos Valle~Samba de verão~1965;Baden Powell & Vinicius de Moraes~Canto de Ossanha~1966;Antônio Carlos Jobim~Wave~1967
+BR|1970|Samba e MPB
+Jorge Ben~Taj Mahal~1972;Novos Baianos~Preta pretinha~1972;Chico Buarque~Construção~1971;Tim Maia~Réu confesso~1973;Cartola~O mundo é um moinho~1976
+NG|1970|Afrobeat
+Fela Kuti~Water No Get Enemy~1975;Fela Kuti~Zombie~1976;Tony Allen~Jealousy~1975;Fela Kuti~Lady~1972;William Onyeabor~Better Change Your Mind~1978
+JM|1970|Reggae
+Junior Murvin~Police and Thieves~1976;Burning Spear~Marcus Garvey~1975;The Congos~Fisherman~1977;Bob Marley & The Wailers~Exodus~1977
+JM|1960|Ska e rocksteady
+Desmond Dekker~Israelites~1968;The Skatalites~Guns of Navarone~1965;Prince Buster~Al Capone~1964;Toots & The Maytals~54-46 Was My Number~1968;Alton Ellis~I'm Still in Love with You~1967
+JP|1980|City pop
+Mariya Takeuchi~Plastic Love~1984;Tatsuro Yamashita~Sparkle~1982;Anri~Last Summer Whisper~1982;Junko Ohashi~Telephone Number~1981;Anri~Remember Summer Days~1983
+IT|1980|Italo disco
+Gazebo~I Like Chopin~1983;Ryan Paris~Dolce Vita~1983;Righeira~Vamos a la playa~1983;Baltimora~Tarzan Boy~1985;Sabrina~Boys~1987
+IT|1960|Pop
+Mina~Se telefonando~1966;Luigi Tenco~Mi sono innamorato di te~1962;Adriano Celentano~Azzurro~1968;Patty Pravo~La bambola~1968;Gino Paoli~Il cielo in una stanza~1960
+GB|1990|Trip hop
+Massive Attack~Unfinished Sympathy~1991;Portishead~Glory Box~1994;Tricky~Hell Is Round the Corner~1995;Massive Attack~Teardrop~1998;Morcheeba~The Sea~1998
+GB|1980|Post-punk
+Joy Division~Love Will Tear Us Apart~1980;The Cure~A Forest~1980;Siouxsie and the Banshees~Spellbound~1981;New Order~Blue Monday~1983;Echo & The Bunnymen~The Killing Moon~1984
+US|1970|Disco
+Donna Summer~I Feel Love~1977;Chic~Good Times~1979;The Trammps~Disco Inferno~1976;Sister Sledge~He's the Greatest Dancer~1979;Gloria Gaynor~I Will Survive~1978
+US|1950|Jazz
+Miles Davis~So What~1959;Dave Brubeck~Take Five~1959;John Coltrane~Blue Train~1958;Charles Mingus~Goodbye Pork Pie Hat~1959
+US|1990|Hip hop
+A Tribe Called Quest~Electric Relaxation~1993;Nas~N.Y. State of Mind~1994;Wu-Tang Clan~C.R.E.A.M.~1993;The Pharcyde~Runnin'~1995
+ML|2000|Desert blues
+Tinariwen~Cler Achel~2007;Ali Farka Touré~Savane~2006;Tinariwen~Amassakoul 'n' Ténéré~2004;Amadou & Mariam~Beaux dimanches~2004
+ET|1970|Ethio-jazz
+Mulatu Astatke~Yekermo Sew~1974;Mahmoud Ahmed~Ere Mela Mela~1975;Hailu Mergia~Tche Belew~1977;Mulatu Astatke~Netsanet~1974
+CU|1990|Son cubano
+Buena Vista Social Club~Chan Chan~1997;Buena Vista Social Club~Dos gardenias~1997;Afro-Cuban All Stars~Amor verdadero~1997;Buena Vista Social Club~Candela~1997
+AR|1980|Rock
+Soda Stereo~Persiana americana~1986;Virus~Imágenes paganas~1986;Sumo~La rubia tarada~1985;Charly García~No voy en tren~1987
+TR|1970|Rock psichedelico
+Barış Manço~Dağlar dağlar~1970;Selda~Yaz gazeteci yaz~1976;Erkin Koray~Cemalim~1974;Cem Karaca~Tamirci çırağı~1975
+IN|1970|Bollywood
+Asha Bhosle~Dum Maro Dum~1971;Asha Bhosle & Mohammed Rafi~Chura Liya Hai Tumne~1973;Asha Bhosle~Piya Tu Ab To Aaja~1971;Kishore Kumar~Yeh Shaam Mastani~1971
+IS|2000|Art pop
+Sigur Rós~Hoppípolla~2005;Björk~Pagan Poetry~2001;múm~Green Grass of Tunnel~2002;Emilíana Torrini~Jungle Drum~2008
+KR|2010|K-pop
+BTS~Spring Day~2017;BLACKPINK~DDU-DU DDU-DU~2018;IU~Palette~2017;Red Velvet~Psycho~2019;PSY~Gangnam Style~2012
+AU|1970|Rock
+AC/DC~It's a Long Way to the Top~1975;The Saints~(I'm) Stranded~1976;Skyhooks~Living in the 70's~1974
+ZA|1980|Afropop
+Brenda Fassie~Weekend Special~1983;Johnny Clegg & Savuka~Asimbonanga~1987;Hugh Masekela~Bring Him Back Home~1987;Yvonne Chaka Chaka~Umqombothi~1988
+EG|1960|Canzone araba
+Umm Kulthum~Enta Omri~1964;Abdel Halim Hafez~Sawah~1966;Umm Kulthum~Alf Leila wa Leila~1969;Abdel Halim Hafez~Gana El Hawa~1969
+MX|1990|Rock
+Café Tacvba~Las flores~1994;Caifanes~Afuera~1994;Maldita Vecindad~Kumbala~1991;Molotov~Gimme tha Power~1997
+ES|1980|Pop
+Mecano~Hijo de la luna~1986;Alaska y Dinarama~Ni tú ni nadie~1984;Radio Futura~Escuela de calor~1984;Nacha Pop~Chica de ayer~1980
+CA|2000|Indie rock
+Arcade Fire~Rebellion (Lies)~2004;Broken Social Scene~Anthems for a Seventeen Year-Old Girl~2002;Feist~1234~2007;Wolf Parade~I'll Believe in Anything~2005`.split('\n');
+const ST={};for(let i=0;i<S.length;i+=2){const[c,,g]=S[i].split('|');ST[c+'|'+g]=S[i+1].split(';').map(x=>{const[a,t,y]=x.split('~');return{a,t,y:+y}})}
+const NOW=new Date().getFullYear(),RAD=Math.PI/180,calm=matchMedia('(prefers-reduced-motion:reduce)').matches,INK='#111',PAPER='#f5f4ef',OR='#ff5a1f';
+const store=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch{return null}};
+const C=P,gs=c=>Object.keys(M[c]);
+const span=d=>d.length===1?'anni '+String(d[0]).slice(2):d[0]+'-'+(d[d.length-1]===2020?'oggi':d[d.length-1]+9);
+const dec=y=>Math.floor(y/10)*10,dn=y=>'anni '+(y<2000?String(dec(y)).slice(2):dec(y));
+const grid=new Uint8Array(MW*MH),AB='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+for(let k=0,o=0;k<MAP.length;k+=2){const n=AB.indexOf(MAP[k+1]);grid.fill(AB.indexOf(MAP[k]),o,o+n);o+=n}
+
+// ---- stato
+let step=0,ci=Math.max(0,C.findIndex(p=>p.c==='JM')),gi=0,y=1976,stz=[],k=-1,busy=false,run=0,touched=false,svc=+(store('svc')||0),note='';
+const c=()=>C[ci],G=()=>gs(c().c),g=()=>G()[gi],DS=()=>M[c().c][g()],yMin=()=>DS()[0],yMax=()=>Math.min(NOW,DS()[DS().length-1]+9);
+const okY=v=>{v=Math.max(yMin(),Math.min(yMax(),v));if(DS().includes(dec(v)))return v;let b=v,m=99;for(const d of DS())for(const e of[d,Math.min(NOW,d+9)])if(Math.abs(e-v)<m){m=Math.abs(e-v);b=e}return b};
+const save=()=>store('pos',JSON.stringify({step,c:c().c,g:g(),y}));
+
+// ---- globo
+const cv=$('globe'),x=cv.getContext('2d'),tk=$('tk'),tx=tk.getContext('2d');
+let VB=0,W=0,H=0,SH=0,R=1,CX=0,CY=0,lon=c().x,lat=c().y,z=1,raf=0,asked=0;
+const inv=(px,py)=>{const a=(px-CX)/R/z,b=(CY-py)/R/z,r=a*a+b*b;if(r>.99)return null;const q=Math.sqrt(1-r),f=lat*RAD;return[lon+Math.atan2(a,q*Math.cos(f)-b*Math.sin(f))/RAD,Math.asin(q*Math.sin(f)+b*Math.cos(f))/RAD]};
+const at=q=>grid[Math.min(MH-1,Math.floor(90-q[1]))*MW+Math.floor(((q[0]+180)%360+360)%360)%MW];
+const draw=()=>{asked=0;if(!W)return;x.clearRect(0,0,W,H);x.save();x.beginPath();x.rect(0,0,W,VB);x.clip();x.fillStyle=INK;x.beginPath();x.arc(CX,CY,R,0,7);x.fill();
+ const s=R*.035,id=P.indexOf(c())+2,b=[[],[],[]],n=Math.floor(R/s);
+ for(let j=-n;j<=n;j++){const py=CY+j*s;if(py<-s||py>VB+s)continue;for(let i=-n;i<=n;i++){const px=CX+i*s;if(px<-s||px>W+s||i*i+j*j>(n-.6)**2)continue;const q=inv(px,py);if(!q)continue;const t=at(q);b[t?t===id?2:1:0].push(px,py)}}
+ [['#3f3f3f',.1],[PAPER,.29],[OR,.36]].forEach(([f,r],m)=>{x.fillStyle=f;x.beginPath();for(let i=0;i<b[m].length;i+=2){x.moveTo(b[m][i]+s*r,b[m][i+1]);x.arc(b[m][i],b[m][i+1],s*r,0,7)}x.fill()});
+ const f=lat*RAD,a=c().y*RAD,l=(c().x-lon)*RAD,X=R*z*Math.cos(a)*Math.sin(l),Y=R*z*(Math.cos(f)*Math.sin(a)-Math.sin(f)*Math.cos(a)*Math.cos(l));
+ if(Math.sin(f)*Math.sin(a)+Math.cos(f)*Math.cos(a)*Math.cos(l)>0&&Math.hypot(X,Y)<R*.96){x.fillStyle=OR;x.strokeStyle=INK;x.lineWidth=s*.35;x.beginPath();x.arc(CX+X,CY-Y,s*1.1,0,7);x.stroke();x.fill()}x.restore()};
+const paint=()=>{if(!asked)asked=requestAnimationFrame(draw)};
+const fly=()=>{cancelAnimationFrame(raf);const to=[1,1.5,2.1][step];if(calm){lon=c().x;lat=c().y;z=to;return paint()}
+ const go=()=>{const dx=((c().x-lon)%360+540)%360-180,dy=c().y-lat,dz=to-z;if(Math.abs(dx)+Math.abs(dy)+Math.abs(dz)*20<.15){lon=c().x;lat=c().y;z=to;return draw()}lon+=dx*.13;lat+=dy*.13;z+=dz*.09;draw();raf=requestAnimationFrame(go)};raf=requestAnimationFrame(go)};
+const near=(o,a)=>{let b=0,m=-2;C.forEach((p,i)=>{const v=Math.sin(p.y*RAD)*Math.sin(a*RAD)+Math.cos(p.y*RAD)*Math.cos(a*RAD)*Math.cos((p.x-o)*RAD);if(v>m){m=v;b=i}});return b};
+let drag=null;
+cv.onpointerdown=e=>{const b=cv.getBoundingClientRect(),px=e.clientX-b.left,py=e.clientY-b.top;if(py>VB||Math.hypot(px-CX,py-CY)>R)return;cancelAnimationFrame(raf);drag={x:px,y:py,lon,lat,m:0,b};cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.b.left-drag.x,dy=e.clientY-drag.b.top-drag.y,q=57/R/z;drag.m=Math.max(drag.m,Math.hypot(dx,dy));lon=drag.lon-dx*q;lat=Math.max(-60,Math.min(75,drag.lat+dy*q));if(step===0&&drag.m>6){const n=near(lon,lat);if(n!==ci){ci=n;gi=0;render()}}paint()};
+cv.onpointercancel=()=>{drag=null;fly()};
+cv.onpointerup=e=>{if(!drag)return;const d=drag;drag=null;if(d.m<=6){const q=inv(d.x,d.y);if(q){const t=C.indexOf(P[at(q)-2]),n=t>=0?t:near(q[0],q[1]);if(step){stop();step=0}ci=n;gi=0;render()}}fly()};
+
+// ---- scala: paesi, generi, anni
+const count=()=>step===0?C.length:step===1?G().length:yMaxAll-1950+1,yMaxAll=Math.max(NOW,2026);
+const val=()=>step===0?ci:step===1?gi:y-1950;
+let u=1;const pad=()=>step===1?Math.max(34*u,W/(count()*2)):30*Math.min(1,W/800),X=i=>{const n=count(),p=pad();return n<2?W/2:p+i*(W-2*p)/(n-1)};
+const dial=()=>{if(!W)return;const n=count(),v=val(),gap=n<2?W:(W-2*pad())/(n-1),fine=step===1?14*u:gap,r=Math.min(7*u,fine*.62)/2,py=r*2.6,uS=SH/206,L=[];
+ tx.clearRect(0,0,W,SH);const col=(px,h,f,q=r)=>{tx.fillStyle=f;tx.beginPath();for(let j=0;j<h;j++){const cy=q+2+j*py;tx.moveTo(px+q,cy);tx.arc(px,cy,q,0,7)}tx.fill()};
+ const LH=Math.max(4,Math.round(56*uS/py)),NH=Math.round(98*uS/py);
+ if(step===1)for(let px=X(0)%fine;px<W;px+=fine)if(!G().some((_,i)=>Math.abs(X(i)-px)<fine*.6))col(px,2,INK);
+ for(let i=0;i<n;i++){if(i===v)continue;let h=2,f=INK;
+  if(step===0){const a=C[i].n[0],s=!i||C[i-1].n[0]!==a;if(s){h=LH;L.push({i,t:a})}}
+  else if(step===1){h=LH;L.push({i,t:G()[i]})}
+  else{const Y=1950+i;if(Y%10===0){h=LH;L.push({i,t:W<700?String(Y).slice(2):String(Y),off:!DS().includes(Y)})}else if(Y%5===0)h=Math.round(LH*.55);if(!DS().includes(dec(Y))||Y>NOW)f='#c4c2ba'}
+  col(X(i),h,f)}
+ col(X(v),NH,OR,r*1.25);
+ const nm=step===0?c().n:step===1?g():String(y),big=$('big'),fs=Math.min((step===2?80:68)*uS,(W-24)/nm.length/.6);big.textContent=nm;big.style.fontSize=fs+'px';const bw=nm.length*fs*.6,bx=Math.max(12,Math.min(W-12-bw,X(v)-bw/2));big.style.left=bx+'px';big.style.top=(step===2?106:116)*uS+'px';
+ const ls=(step===2?30:23)*Math.max(uS,.72)*(W<700?.85:1),used=[],B=$('labs');
+ if(step===2)used.push([bx-6,bx+bw+6]);else used.push([X(v)-14*uS,X(v)+14*uS]);
+ B.replaceChildren(...L.filter(o=>{const w=o.t.length*ls*.6/2+4,a=X(o.i)-w,b=X(o.i)+w;if(used.some(q=>a<q[1]&&b>q[0]))return false;if(step===1&&(a<0||b>W))return false;used.push([a,b]);return true}).map(o=>{const s=el('span',{textContent:o.t});s.style.cssText=`left:${Math.max(o.t.length*ls*.3+9,X(o.i))}px;top:${(step===2?128:74)*uS}px;font-size:${ls}px;color:${o.off?'#716f69':INK}`;return s}));
+ const D=$('dial');D.setAttribute('aria-label',['Paese','Genere','Anno'][step]);D.setAttribute('aria-valuemin',0);D.setAttribute('aria-valuemax',n-1);D.setAttribute('aria-valuenow',v);D.setAttribute('aria-valuetext',nm)};
+const tune=i=>{const n=count();i=Math.max(0,Math.min(n-1,i));if(i===val()&&step<2)return;if(step===0){ci=i;gi=0;fly()}else if(step===1)gi=i;else{const v=okY(1950+i);if(v===y)return;y=v;touched=true;pick()}render()};
+const byX=e=>{const n=count(),p=pad();return n<2?0:Math.round((e.clientX-$('dial').getBoundingClientRect().left-p)/(W-2*p)*(n-1))};
+let kt=0,hold=false,was=-1;const D=$('dial');
+D.onpointerdown=e=>{hold=true;was=y;unlock();D.setPointerCapture(e.pointerId);tune(byX(e))};
+D.onpointermove=e=>hold&&tune(byX(e));
+D.onpointerup=D.onpointercancel=()=>{if(!hold)return;hold=false;save();if(step===2&&y!==was)land()};
+D.onkeydown=e=>{const m={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1,PageUp:10,PageDown:-10}[e.key];if(m){e.preventDefault();const a=y;tune(val()+m);if(step===2&&y!==a){clearTimeout(kt);kt=setTimeout(land,600)}}else if(e.key==='Enter'||e.key===' '){e.preventDefault();const b=$('go');b&&b.click()}};
+
+// ---- brani
+const EN=new Intl.DisplayNames(['en'],{type:'region'});
+const pick=()=>{let m=1e9;k=-1;stz.forEach((s,i)=>{const d=Math.abs(s.y-y);if(d<m&&dec(s.y)===dec(y)){m=d;k=i}})};
+const norm=s=>String(s).normalize('NFD').replace(/[^\p{L}\p{N}]/gu,'').toLowerCase();
+const merge=(a,b)=>{const o=[],seen=new Set;for(const s of[...a,...b]){const id=norm(s.t)+norm(s.a).slice(0,5);if(!seen.has(id)){seen.add(id);o.push(s)}}return o.sort((p,q)=>p.y-q.y)};
+const choose=()=>{unlock();if(step===0){step=1;gi=Math.min(gi,G().length-1);fly();render()}else if(step===1){step=2;touched=false;stz=[];k=-1;fly();render();enter()}save()};
+const back=s=>{run++;choosing=false;busy=false;step=s;fly();render();save()};
+const move=d=>{unlock();if(step===0){ci=(ci+d+C.length)%C.length;gi=0;fly();render()}else if(step===1){gi=(gi+d+G().length)%G().length;render()}else if(k<0&&np.on){cmd=Date.now();api('POST','/me/player/'+(d>0?'next':'previous')).catch(fail)}else if(stz.length){k=k<0?(d>0?0:stz.length-1):(k+d+stz.length)%stz.length;y=stz[k].y;touched=true;render();playAt()}save()};
+
+// ---- pannello
+const dots=(rows,f)=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 28 28');s.setAttribute('aria-hidden','true');const p=document.createElementNS(s.namespaceURI,'path');let d='';rows.forEach((l,j)=>[...l].forEach((v,i)=>{if(v==='#')d+=`M${4+i*5} ${4+j*5}h0`}));p.setAttribute('d',d);p.setAttribute('stroke',f);p.setAttribute('stroke-width','4.4');p.setAttribute('stroke-linecap','round');s.append(p);return s};
+const NX=['#...#','##..#','###.#','##..#','#...#'];$('next').append(dots(NX,PAPER));$('prev').append(dots(NX.map(r=>[...r].reverse().join('')),PAPER));
+const row=(a,b,f,href)=>{const e=el(href?'a':'button',href?{href,target:'_blank',rel:'noopener'}:{type:'button',onclick:f},el('span',{textContent:a}),el('span',{textContent:b}));return e};
+const render=()=>{const s=stz[k],H1=$('head');
+ const pl=[];if(step>0)pl.push(el('button',{type:'button',textContent:c().n,ariaLabel:'Cambia paese: '+c().n,onclick:()=>back(0)}));if(step>1)pl.push(el('button',{type:'button',textContent:g(),ariaLabel:'Cambia genere: '+g(),onclick:()=>back(1)}));
+ if(step<2)pl.push(el('span',{className:'on',textContent:['Paese','Genere'][step]}));if(step===0)pl.push(el('button',{type:'button',textContent:'Sorprendimi',onclick:luck}));$('pills').replaceChildren(...pl);
+ let h,sub,list,b;const n=G().length;
+ if(step===0){h=n===1?'1 genere':n+' generi';sub='Gira il mondo o la scala';list=G().slice(0,3).map((v,i)=>row(v,span(M[c().c][v]),()=>{gi=i;step=1;choose()}))}
+ else if(step===1){const d=DS();h=d.length===1?'Solo '+span(d):d[d.length-1]===2020?`Dal ${d[0]} a oggi`:`Dal ${d[0]} al ${d[d.length-1]+9}`;sub=`Genere ${gi+1} di ${n}`;list=[1,2,3].filter(o=>o<n).map(o=>{const i=(gi+o)%n,v=G()[i];return row(v,span(M[c().c][v]),()=>{gi=i;render()})})}
+ else{h=s?s.t:busy?'Cerco i brani':g()+' '+dn(y);sub=s?`${s.a}, ${s.y}`:busy?'Un attimo':'Playlist '+dn(y);
+  list=stz.map((v,i)=>[v,i]).filter(v=>v[1]!==k).sort((a,b)=>Math.abs(a[0].y-y)-Math.abs(b[0].y-y)).slice(0,2).sort((a,b)=>a[0].y-b[0].y).map(([v,i])=>row(v.t,v.y,()=>{unlock();k=i;y=v.y;touched=true;render();playAt();save()}));
+  list.push(row('Playlist '+dn(y),'Suona',()=>{unlock();playList()}));if(choosing)list=devRows()}
+ H1.textContent=h;H1.style.fontSize=h.length>46?'.5em':h.length>27?'.68em':'1em';$('sub').textContent=sub;$('list').replaceChildren(...list);
+ if(step<2)b=el('button',{type:'button',id:'go',onclick:choose},el('span',{textContent:'Scegli'}));
+ else b=el('button',{type:'button',id:'go',onclick:()=>{unlock();np.on?pause():resume()}},el('span',{textContent:np.on?'Pausa':'Suona'}));
+ const had=document.activeElement?.id==='go';$('slot').replaceChildren(b);if(had)b.focus();
+ $('svc').style.visibility=step<2?'hidden':'';$('svc').replaceChildren(el('button',{type:'button',textContent:choosing?'Chiudi':'Suona su: '+devName(),onclick:pickDev}));
+ $('msg').textContent=step<2?'':note||(busy&&s?'Cerco altri brani':'');
+ dial();paint()};
+const luck=()=>{unlock();const o=Object.keys(ST).filter(v=>!v.startsWith(c().c+'|')),[a,b]=o[Math.random()*o.length|0].split('|');ci=C.findIndex(p=>p.c===a);gi=G().indexOf(b);step=1;choose()};
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+
+// ---- Spotify: la pagina fa da telecomando (solo fuori da Claude)
+// Artisti per paese e genere: servono a cercare i brani dell'anno scelto
+const AR=Object.fromEntries(`AR|Tango:Astor Piazzolla;Aníbal Troilo;Osvaldo Pugliese;Roberto Goyeneche|Rock:Soda Stereo;Charly García;Luis Alberto Spinetta;Sumo|Folk:Mercedes Sosa;Atahualpa Yupanqui;Los Chalchaleros|Cumbia:Gilda;Damas Gratis;Ráfaga;Los Palmeras|Trap:Duki;Bizarrap;Trueno;WOS|Elettronica:Gotan Project;Bajofondo;Chancha Vía Circuito;Juana Molina
+AU|Rock:AC/DC;Midnight Oil;INXS;The Easybeats|Pub rock:Cold Chisel;Rose Tattoo;The Angels|Punk:The Saints;Radio Birdman;The Hard-Ons|Synth-pop:Real Life;Icehouse;Pseudo Echo|Indie rock:Courtney Barnett;The Go-Betweens;Silverchair;Gang of Youths|Psichedelia:Tame Impala;King Gizzard & The Lizard Wizard;Pond|Elettronica:The Avalanches;Cut Copy;Flume;PNAU
+AT|Pop:Falco;Opus;Wanda;Bilderbuch|Downtempo:Kruder & Dorfmeister;Tosca;Sofa Surfers|Techno:Patrick Pulsinger;Electric Indigo|Jazz:Joe Zawinul;Vienna Art Orchestra;Wolfgang Muthspiel
+BE|Chanson:Jacques Brel;Adamo;Maurane|New beat:Confetti's;Lords of Acid;A Split-Second|EBM:Front 242;The Neon Judgement;Klinik|Techno:C.J. Bolland;Amelie Lens;Charlotte de Witte;T99|Pop:Plastic Bertrand;Stromae;Angèle;Telex|Indie rock:dEUS;Balthazar;Soulwax;Zita Swoon
+BR|Bossa nova:João Gilberto;Antônio Carlos Jobim;Nara Leão;Marcos Valle|Samba e MPB:Chico Buarque;Cartola;Elis Regina;Marisa Monte|Tropicália:Os Mutantes;Caetano Veloso;Gilberto Gil;Tom Zé|Soul e funk:Tim Maia;Jorge Ben Jor;Banda Black Rio;Cassiano|Rock:Legião Urbana;Os Paralamas do Sucesso;Titãs;Raul Seixas|Baile funk:Anitta;MC Marcinho;Bonde do Tigrão;Ludmilla|Metal:Sepultura;Angra;Krisiun;Sarcófago
+CA|Folk:Joni Mitchell;Leonard Cohen;Gordon Lightfoot;Neil Young|Rock:Rush;The Guess Who;The Tragically Hip;Bryan Adams|Indie rock:Arcade Fire;Broken Social Scene;Metric;Wolf Parade|Synth-pop:Men Without Hats;Trans-X;Chromeo;Grimes|Hip hop:Drake;Maestro Fresh Wes;k-os;Kardinal Offishall|Elettronica:Caribou;Plastikman;Kaytranada;deadmau5|Jazz:Oscar Peterson;Diana Krall;Paul Bley;Moe Koffman
+CL|Nueva canción:Víctor Jara;Inti-Illimani;Quilapayún;Violeta Parra|Rock:Los Jaivas;Los Prisioneros;Los Tres;Los Bunkers|Pop:Javiera Mena;Mon Laferte;Gepe;Francisca Valenzuela|Cumbia:La Sonora Palacios;Chico Trujillo;La Sonora de Tommy Rey|Techno:Ricardo Villalobos;Luciano;Matias Aguayo
+CN|Rock:Cui Jian;Tang Dynasty;Black Panther;Second Hand Rose|Cantautori:Pu Shu;Lo Ta-yu;Li Zhi;Song Dongye|Pop:Faye Wong;Na Ying;Li Yuchun;G.E.M.|Hip hop:Higher Brothers;GAI;Yin Ts'ang|Post-punk:P.K.14;Re-TROS;Carsick Cars
+CO|Cumbia:Lucho Bermúdez;Los Corraleros de Majagual;Andrés Landero;Totó La Momposina|Salsa:Joe Arroyo;Fruko y Sus Tesos;Grupo Niche;The Latin Brothers|Vallenato:Alejandro Durán;Diomedes Díaz;Binomio de Oro;Carlos Vives|Champeta:Abelardo Carbonó;Charles King;Kevin Florez|Rock:Aterciopelados;Kraken;Juanes;Diamante Eléctrico|Reggaeton:J Balvin;KAROL G;Maluma;Feid
+KR|Trot:Lee Mi-ja;Nam Jin;Na Hoon-a;Jang Yoon Jeong|Rock psichedelico:Shin Jung-hyeon;San Ul Lim;Kim Jung Mi|Ballad:Lee Moon Sae;Shin Seung Hun;Sung Si Kyung;Baek Ji Young|K-pop:BTS;BLACKPINK;BIGBANG;Girls' Generation|Hip hop:Epik High;Drunken Tiger;Dynamic Duo;Zico|Indie rock:HYUKOH;Crying Nut;Jannabi;The Black Skirts
+CU|Son cubano:Buena Vista Social Club;Compay Segundo;Sierra Maestra;Septeto Nacional|Mambo e cha cha cha:Benny Moré;Pérez Prado;Orquesta Aragón|Nueva trova:Silvio Rodríguez;Pablo Milanés;Sara González|Jazz latino:Irakere;Chucho Valdés;Gonzalo Rubalcaba;Roberto Fonseca|Timba:Los Van Van;NG La Banda;Havana D'Primera;Manolito y su Trabuco|Hip hop:Orishas;Los Aldeanos|Reggaeton:Gente De Zona;Eddy K;Osmani Garcia
+DK|Jazz:Svend Asmussen;Niels-Henning Ørsted Pedersen;Palle Mikkelborg;Jakob Bro|Rock:Gasolin';The Savage Rose;D-A-D;Kashmir|Pop:Aqua;MØ;Lukas Graham;Gangway|Metal:Mercyful Fate;King Diamond;Volbeat;Artillery|Elettronica:Trentemøller;Kölsch;Laid Back;WhoMadeWho
+EG|Canzone araba:Umm Kulthum;Abdel Halim Hafez;Mohammed Abdel Wahab;Farid El Atrache|Shaabi:Ahmed Adaweya;Hakim;Shaaban Abdel Rahim|Pop:Amr Diab;Mohamed Mounir;Sherine;Ehab Tawfik|Jazz:Salah Ragab;Yehya Khalil;Fathy Salama|Hip hop:Wegz;Marwan Pablo;Arabian Knightz|Mahraganat:Islam Chipsy;Oka Wi Ortega;Sadat
+ET|Ethio-jazz:Mulatu Astatke;Hailu Mergia;Getatchew Mekurya;Samuel Yirga|Swing etiope:Tilahun Gessesse;Alemayehu Eshete;Mahmoud Ahmed|Pop:Aster Aweke;Teddy Afro;Gigi;Rophnan
+FR|Chanson:Édith Piaf;Georges Brassens;Barbara;Charles Aznavour|Pop:Françoise Hardy;France Gall;Serge Gainsbourg;Vanessa Paradis|Jazz:Django Reinhardt;Martial Solal;Michel Petrucciani;Jean-Luc Ponty|Rock progressivo:Magma;Gong;Ange|Synth-pop:Lio;Taxi Girl;M83;Elli et Jacno|Hip hop:IAM;MC Solaar;Suprême NTM;PNL|Downtempo:Air;St Germain;Kid Loco;Dimitri from Paris|House:Daft Punk;Cassius;Alan Braxe;Folamour|Elettronica:Jean-Michel Jarre;Justice;Laurent Garnier;Gesaffelstein
+DE|Schlager:Freddy Quinn;Udo Jürgens;Roy Black;Helene Fischer|Krautrock:Can;Neu!;Faust;Harmonia|Elettronica:Kraftwerk;Tangerine Dream;Mouse On Mars;Modeselektor|Neue Deutsche Welle:Nena;Ideal;DAF;Trio|Metal:Scorpions;Accept;Helloween;Rammstein|Synth-pop:Alphaville;Camouflage;Propaganda;Wolfsheim|Techno:Sven Väth;Ellen Allien;Paul Kalkbrenner;Ben Klock|Hip hop:Die Fantastischen Vier;Advanced Chemistry;Beginner;Peter Fox|Ambient:Cluster;Popol Vuh;GAS;Nils Frahm
+GH|Highlife:E.T. Mensah;The Ramblers International;African Brothers Band;Gyedu-Blay Ambolley|Afrobeat:Ebo Taylor;K. Frimpong;Pat Thomas|Hiplife:Reggie Rockstone;Obrafour;Sarkodie|Gospel:Daughters of Glorious Jesus;Joe Mettle;Tagoe Sisters|Afrobeats:R2Bees;Fuse ODG;Black Sherif;KiDi
+JM|Mento:Lord Flea;Count Lasher;The Jolly Boys|Ska e rocksteady:The Skatalites;Desmond Dekker;Alton Ellis;Prince Buster|Reggae:Bob Marley & The Wailers;Burning Spear;Gregory Isaacs;Chronixx|Dub:King Tubby;Lee "Scratch" Perry;Augustus Pablo;Scientist|Dancehall:Yellowman;Shabba Ranks;Beenie Man;Vybz Kartel
+JP|Enka:Hibari Misora;Saburo Kitajima;Sayuri Ishikawa;Kiyoshi Hikawa|Jazz:Toshiko Akiyoshi;Ryo Fukui;Masabumi Kikuchi;Hiromi|Folk:Happy End;Kazuki Tomokawa;Takuro Yoshida|Rock psichedelico:Flower Travellin' Band;Les Rallizes Dénudés;Speed, Glue & Shinki|City pop:Mariya Takeuchi;Tatsuro Yamashita;Anri;Taeko Onuki|Synth-pop:Yellow Magic Orchestra;P-MODEL;Logic System;Plastics|Ambient:Hiroshi Yoshimura;Midori Takada;Susumu Yokota;Satoshi Ashikawa|Shibuya-kei:Pizzicato Five;Cornelius;Fantastic Plastic Machine|J-pop:Hikaru Utada;Namie Amuro;Perfume;Kenshi Yonezu|Metal:LOUDNESS;X JAPAN;BABYMETAL;Boris
+GR|Rebetiko:Vassilis Tsitsanis;Sotiria Bellou;Markos Vamvakaris|Laiko:Stelios Kazantzidis;Grigoris Bithikotsis;Haris Alexiou;Giannis Parios|Entechno:Mikis Theodorakis;Manos Hadjidakis;Savina Yannatou;Thanasis Papakonstantinou|Rock:Aphrodite's Child;Socrates Drank the Conium;Trypes;Xylina Spathia|Elettronica:Vangelis;Lena Platonos;Stereo Nova;K.BHTA|Metal:Rotting Christ;Septicflesh;Firewind;Varathron
+IN|Classica indiana:Ravi Shankar;Ali Akbar Khan;Bismillah Khan;Hariprasad Chaurasia|Bollywood:Lata Mangeshkar;Asha Bhosle;Kishore Kumar;Arijit Singh|Rock psichedelico:Ananda Shankar;The Savages;Atomic Forest|Bhangra:Kuldeep Manak;Daler Mehndi;Diljit Dosanjh;Gurdas Maan|Rock:Indian Ocean;Rock Machine;Parikrama;The Local Train|Hip hop:DIVINE;Naezy;Raftaar;Prabh Deep
+ID|Kroncong:Gesang;Hetty Koes Endang;Waldjinah|Gamelan:Sekar Jaya;Gamelan Semar Pegulingan|Dangdut:Rhoma Irama;Elvy Sukaesih;Inul Daratista;Via Vallen|Rock:God Bless;AKA;Slank;Dewa 19|Pop:Koes Plus;Chrisye;Raisa;Tulus|Metal:Burgerkill;Voice of Baceprot;Siksakubur
+IR|Classica persiana:Mohammad Reza Shajarian;Hossein Alizadeh;Kayhan Kalhor;Marzieh|Pop:Googoosh;Ebi;Hayedeh;Vigen|Rock psichedelico:Kourosh Yaghmaei;Fereydoon Foroughi;Farhad Mehrad|Rock:Kiosk;O-Hum;Mohsen Namjoo|Hip hop:Hichkas;Yas;Reza Pishro
+IE|Folk:The Dubliners;Planxty;Clannad;Lankum|Rock:Thin Lizzy;U2;Rory Gallagher;The Cranberries|Punk:The Undertones;Stiff Little Fingers;The Radiators|Pop:Enya;Westlife;Sinéad O'Connor;The Corrs|Shoegaze:My Bloody Valentine;A House;Whipping Boy|Post-punk:Virgin Prunes;Fontaines D.C.;The Murder Capital;Microdisney
+IS|Art pop:Björk;The Sugarcubes;Emilíana Torrini;múm|Post-rock:Sigur Rós;Hjaltalín;For a Minor Reflection|Elettronica:GusGus;Ólafur Arnalds;Kiasmos;Bjarki|Indie rock:Of Monsters and Men;Kaleo;Mammút;Botnleðja|Metal:Sólstafir;Skálmöld;Misþyrming
+IL|Folk:Arik Einstein;Naomi Shemer;Chava Alberstein;Esther Ofarim|Rock:Kaveret;Shalom Hanoch;Mashina;Berry Sakharof|Mizrahi:Zohar Argov;Ofra Haza;Eyal Golan;Omer Adam|Psytrance:Infected Mushroom;Astral Projection;Vini Vici;Astrix|Hip hop:Hadag Nahash;Subliminal;Shabak Samech
+IT|Pop:Mina;Lucio Battisti;Raffaella Carrà;Tiziano Ferro|Cantautori:Fabrizio De André;Luigi Tenco;Lucio Dalla;Francesco De Gregori|Colonne sonore:Ennio Morricone;Piero Umiliani;Nino Rota;Goblin|Rock progressivo:Premiata Forneria Marconi;Banco del Mutuo Soccorso;Area;Le Orme|Italo disco:Gazebo;Righeira;Ryan Paris;Klein & M.B.O.|House:Black Box;Robert Miles;Benny Benassi;MEDUZA|Punk:CCCP Fedeli alla linea;Skiantos;Negazione;Raw Power|Hip hop:Frankie Hi-Nrg Mc;Neffa;Fabri Fibra;Marracash|Jazz:Enrico Rava;Paolo Fresu;Gorni Kramer;Romano Mussolini|Neapolitan power:Pino Daniele;Napoli Centrale;Tullio De Piscopo;Toni Esposito|Trap:Sfera Ebbasta;Ghali;Capo Plaza;Tedua
+LB|Canzone araba:Fairuz;Sabah;Wadih El Safi;Majida El Roumi|Pop:Nancy Ajram;Elissa;Ragheb Alama;Najwa Karam|Jazz:Ziad Rahbani;Rabih Abou-Khalil;Ibrahim Maalouf|Indie rock:Mashrou' Leila;The Wanton Bishops;Postcards|Belly dance:Omar Khorshid;Ihsan Al Mounzer
+ML|Orchestre mandinghe:Rail Band;Les Ambassadeurs;Super Biton de Ségou|Desert blues:Ali Farka Touré;Tinariwen;Vieux Farka Touré;Songhoy Blues|Kora:Toumani Diabaté;Ballaké Sissoko;Sidiki Diabaté|Wassoulou:Oumou Sangaré;Nahawa Doumbia;Fatoumata Diawara|Pop:Salif Keita;Amadou & Mariam;Rokia Traoré
+MA|Chaabi:Hajja Hamdaouia;Abdelaziz Stati;Najat Aatabou|Gnawa:Maâlem Mahmoud Guinia;Hassan Hakmoun;Hamid El Kasri;Hindi Zahra|Folk:Nass El Ghiwane;Jil Jilala;Lemchaheb|Raï:Cheb Mimoun El Oujdi;Douzi;Cheb Rayan|Hip hop:Don Bigg;ElGrandeToto;H-Kayne
+MX|Bolero:Trio Los Panchos;Agustín Lara;Armando Manzanero;Toña La Negra|Mariachi e ranchera:Pedro Infante;José Alfredo Jiménez;Vicente Fernández;Chavela Vargas|Rock:Los Teen Tops;El Tri;Café Tacvba;Caifanes|Cumbia:Sonora Santanera;Rigo Tovar;Los Ángeles Azules;Celso Piña|Son jarocho:Lino Chávez;Son de Madera;Mono Blanco;Los Cojolites|Pop:Juan Gabriel;Luis Miguel;Julieta Venegas;Natalia Lafourcade|Elettronica:Nortec Collective;Murcof;Mexican Institute Of Sound|Corridos:Los Tigres Del Norte;Chalino Sanchez;Peso Pluma;Natanael Cano
+NG|Highlife:Rex Lawson;Dr. Victor Olaiya;Chief Stephen Osita Osadebe;Celestine Ukwu|Jùjú:King Sunny Adé;Ebenezer Obey;I.K. Dairo;Sir Shina Peters|Afrobeat:Fela Kuti;Tony Allen;Femi Kuti;Seun Kuti|Funk:William Onyeabor;BLO;The Funkees;Ofege|Fuji:Sikiru Ayinde Barrister;Kollington Ayinla;K1 De Ultimate;Pasuma|Reggae:Majek Fashek;Ras Kimono;Sonny Okosuns|Afrobeats:Burna Boy;Wizkid;Davido;Tems
+NO|Jazz:Jan Garbarek;Karin Krog;Terje Rypdal;Nils Petter Molvær|Pop:a-ha;Bel Canto;Sigrid;AURORA|Black metal:Mayhem;Emperor;Darkthrone;Satyricon|Downtempo:Röyksopp;Xploding Plastix;Flunk|Ambient:Biosphere;Deathprod;Geir Jenssen|Elettronica:Lindstrøm;Todd Terje;Prins Thomas;Kygo
+NZ|Rock:Split Enz;The La De Da's;Dragon;Shihad|Indie rock:The Clean;The Chills;The Bats;The Beths|Reggae:Herbs;Fat Freddy's Drop;Katchafire;Salmonella Dub|Pop:Crowded House;Lorde;Benee;Dave Dobbyn|Hip hop:Scribe;Che Fu;Savage;Upper Hutt Posse
+NL|Rock:Golden Earring;Shocking Blue;Focus;Bettie Serveert|Indorock:The Tielman Brothers|Pop:The Cats;Doe Maar;Anouk;Eefje de Visser|Hardcore:Neophyte;Rotterdam Terror Corps;Angerfist|Trance:Tiësto;Armin van Buuren;Ferry Corsten|Techno:Speedy J;Joris Voorn;2000 And One|Metal:Within Temptation;Epica;Pestilence;The Gathering
+PE|Vals criollo:Chabuca Granda;Los Morochucos;Lucha Reyes;Jesús Vásquez|Chicha:Los Destellos;Juaneco y Su Combo;Los Mirlos;Chacalón|Huayno:Flor Pucarina;Picaflor de los Andes;Dina Páucar;Pastorita Huaracina|Rock psichedelico:Los Saicos;Traffic Sound;We All Together;Los York's|Afroperuviana:Susana Baca;Nicomedes Santa Cruz;Perú Negro;Novalima|Punk:Leusemia;Narcosis;Eutanasia
+PL|Jazz:Krzysztof Komeda;Tomasz Stańko;Zbigniew Namysłowski;Marcin Wasilewski|Rock:Czesław Niemen;Republika;Lady Pank;Budka Suflera|Punk:Dezerter;Siekiera;KSU|Poesia cantata:Ewa Demarczyk;Marek Grechuta;Jacek Kaczmarski|Pop:Maanam;Kayah;Dawid Podsiadło;sanah|Hip hop:Paktofonika;Kaliber 44;Taco Hemingway;O.S.T.R.|Metal:Behemoth;Vader;Riverside;Kat
+PT|Fado:Amália Rodrigues;Carlos do Carmo;Mariza;Ana Moura|Canzone di protesta:José Afonso;Adriano Correia de Oliveira;Sérgio Godinho|Rock:Xutos & Pontapés;Rui Veloso;Ornatos Violeta;Capitão Fausto|Hip hop:Sam The Kid;Da Weasel;Slow J;Valete|Kuduro e batida:Buraka Som Sistema;DJ Marfox;Batida;Nídia
+GB|Skiffle:Lonnie Donegan;Chas McDevitt;The Vipers Skiffle Group|Beat:The Beatles;The Kinks;The Who;The Hollies|Folk:Nick Drake;Fairport Convention;Pentangle;Laura Marling|Rock psichedelico:Pink Floyd;Cream;Soft Machine;Donovan|Rock progressivo:King Crimson;Genesis;Yes;Jethro Tull|Glam rock:David Bowie;T. Rex;Roxy Music;Slade|Metal:Black Sabbath;Iron Maiden;Judas Priest;Motörhead|Punk:The Clash;Sex Pistols;The Damned;Buzzcocks|Post-punk:Joy Division;Siouxsie and the Banshees;Gang Of Four;IDLES|Synth-pop:Depeche Mode;The Human League;Pet Shop Boys;Hot Chip|Shoegaze:Slowdive;Ride;Lush;Cocteau Twins|Trip hop:Massive Attack;Portishead;Tricky;Morcheeba|Britpop:Blur;Oasis;Pulp;Suede|Jungle e drum'n'bass:Goldie;LTJ Bukem;Roni Size;Chase & Status|House:A Guy Called Gerald;Basement Jaxx;Disclosure;Fred again..|Grime:Dizzee Rascal;Skepta;Wiley;Stormzy|Dubstep:Burial;Skream;Digital Mystikz;Benga|Ambient:Brian Eno;Aphex Twin;The Orb;Jon Hopkins|Soul:Dusty Springfield;Sade;Amy Winehouse;Michael Kiwanuka
+RU|Bardi:Vladimir Vysotsky;Bulat Okudzhava;Alexander Galich|Rock:Mashina Vremeni;Akvarium;DDT;Mumiy Troll|Post-punk:Kino;Molchat Doma;Motorama;Ploho|Pop:Alla Pugacheva;Valery Leontiev;t.A.T.u.;Zemfira|Elettronica:Eduard Artemyev;Zodiac;Nina Kraviz;PPK|Hip hop:Kasta;Oxxxymiron;Basta;Bad Balance
+SN|Orchestre afrocubane:Orchestra Baobab;Star Band de Dakar;Étoile de Dakar|Mbalax:Youssou N'Dour;Thione Seck;Omar Pene;Viviane Chidid|Folk:Baaba Maal;Ismaël Lô;Cheikh Lô;Touré Kunda|Hip hop:Positive Black Soul;Daara J;Didier Awadi;Dip Doundou Guiss
+ES|Flamenco:Camarón de la Isla;Paco de Lucía;Enrique Morente;Rosalía|Copla:Concha Piquer;Lola Flores;Juanito Valderrama|Pop:Mecano;Julio Iglesias;Raphael;Alaska y Dinarama|Rock:Triana;Radio Futura;Héroes Del Silencio;Extremoduro|Rumba:Peret;Los Chichos;Gipsy Kings;Estopa|Punk:La Polla Records;Kortatu;Eskorbuto;Siniestro Total|Elettronica:Dorian;El Guincho;John Talabot;Delorean|Indie rock:Los Planetas;Vetusta Morla;Love of Lesbian;Hinds|Trap:C. Tangana;Yung Beef;Bad Gyal;Morad
+US|Jazz:Miles Davis;John Coltrane;Herbie Hancock;Kamasi Washington|Blues:Muddy Waters;B.B. King;Howlin' Wolf;Gary Clark Jr.|Rock and roll:Chuck Berry;Elvis Presley;Little Richard;Buddy Holly|Country:Johnny Cash;Dolly Parton;Willie Nelson;Sturgill Simpson|Soul:Aretha Franklin;Marvin Gaye;Al Green;Leon Bridges|Folk:Bob Dylan;Joan Baez;Pete Seeger;Fleet Foxes|Rock psichedelico:The Doors;Jefferson Airplane;13th Floor Elevators;The Jimi Hendrix Experience|Funk:James Brown;Parliament;Sly & The Family Stone;Prince|Disco:Donna Summer;CHIC;Gloria Gaynor;Sister Sledge|Punk:Ramones;Dead Kennedys;Black Flag;Green Day|Hip hop:Public Enemy;A Tribe Called Quest;OutKast;Kendrick Lamar|House:Frankie Knuckles;Larry Heard;Masters At Work;Honey Dijon|Techno:Derrick May;Jeff Mills;Underground Resistance;Drexciya|Metal:Metallica;Slayer;Pantera;Mastodon|Grunge:Nirvana;Soundgarden;Mudhoney;Alice In Chains|Indie rock:Pavement;Pixies;The Strokes;Big Thief|R&B:Mary J. Blige;D'Angelo;Frank Ocean;SZA
+ZA|Kwela:Spokes Mashiyane;Lemmy Special;Elias Lerole|Jazz:Abdullah Ibrahim;Hugh Masekela;Miriam Makeba;Nduduzo Makhathini|Mbaqanga:Mahlathini and the Mahotella Queens;The Soul Brothers;Mahotella Queens|Isicathamiya:Ladysmith Black Mambazo;Solomon Linda|Afropop:Brenda Fassie;Johnny Clegg;Yvonne Chaka Chaka;Freshlyground|Kwaito:Mandoza;Arthur Mafokate;TKZee;Trompies|House:Black Coffee;Culoe De Song;Mafikizolo;Zakes Bantwini|Amapiano:Kabza De Small;DJ Maphorisa;Uncle Waffles;Focalistic|Gqom:DJ Lag;Babes Wodumo;Distruction Boyz
+SE|Pop:ABBA;Roxette;Robyn;Ace of Base|Jazz:Lars Gullin;Monica Zetterlund;Jan Johansson;Esbjörn Svensson Trio|Folk:Cornelis Vreeswijk;Garmarna;First Aid Kit;José González|Rock progressivo:Träd, Gräs & Stenar;Kebnekajse;Samla Mammas Manna|Metal:Bathory;Entombed;Meshuggah;Ghost|Indie rock:The Cardigans;The Hives;Peter Bjorn and John;Shout Out Louds|Elettronica:The Knife;Avicii;Axwell;Fever Ray|Punk:Ebba Grön;KSMB;Asta Kask
+TH|Luk thung:Suraphol Sombatcharoen;Pumpuang Duangjan;Tai Orathai|Mor lam:Angkanang Kunchai;Chaweewan Damnoen;The Paradise Bangkok Molam International Band|Rock:Carabao;The Impossibles;Loso|Pop:Bird Thongchai;Tata Young;Palmy;Phum Viphurit|Hip hop:Thaitanium;Joey Boy;MILLI;YOUNGOHM
+TR|Türkü:Aşık Veysel;Neşet Ertaş;Ruhi Su;Sabahat Akkiraz|Rock psichedelico:Barış Manço;Erkin Koray;Selda Bağcan;Cem Karaca|Arabesk:Orhan Gencebay;Müslüm Gürses;Ferdi Tayfur;İbrahim Tatlıses|Pop:Ajda Pekkan;Sezen Aksu;Tarkan;Sıla|Rock:Mor ve Ötesi;Duman;Şebnem Ferah;Teoman|Hip hop:Ceza;Sagopa Kajmer;Ezhel;Cartel|Elettronica:Mercan Dede;Islandman;Baba Zula
+VE|Joropo:Simón Díaz;Juan Vicente Torrealba;Reynaldo Armas;Cimarrón|Gaita zuliana:Ricardo Aguirre;Maracaibo 15;Gran Coquivacoa;Guaco|Salsa:Oscar D'León;Dimensión Latina;Federico y Su Combo Latino;Ray Perez|Rock:Los Dementes;Sentimiento Muerto;Zapato 3;La Vida Bohème|Elettronica:Vytas Brenner;Ángel Rada;Miguel Noya|Ska:Desorden Público;Los Amigos Invisibles`.split('\n').map(l=>{const[c,...v]=l.split('|');return[c,Object.fromEntries(v.map(s=>{const i=s.indexOf(':');return[s.slice(0,i),s.slice(i+1).split(';')]}))]}));
+const CLIENT_ID='295cac39587a4b91a83d3eaa827db00a';// pubblico per natura: non è una password
+const BACK=location.origin+location.pathname,SCOPE='user-read-playback-state user-modify-playback-state user-read-currently-playing streaming user-read-email user-read-private';
+const cid=()=>CLIENT_ID||store('cid')||'',b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+let tk1=null;try{tk1=JSON.parse(store('tok'))}catch{}
+const drop=k=>{try{localStorage.removeItem(k)}catch{}},setTok=t=>{tk1={a:t.access_token,r:t.refresh_token||tk1?.r,e:Date.now()+(t.expires_in-60)*1000};store('tok',JSON.stringify(tk1))};
+const post=async b=>{const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:cid(),...b})});if(!r.ok){const e=new Error('login');e.code=r.status<500?'login':'rete';throw e}setTok(await r.json())};
+const login=async()=>{const v=b64(crypto.getRandomValues(new Uint8Array(48))),st=b64(crypto.getRandomValues(new Uint8Array(12))),h=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));store('pk',JSON.stringify({v,st}));
+ location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:cid(),response_type:'code',redirect_uri:BACK,scope:SCOPE,state:st,code_challenge_method:'S256',code_challenge:h})};
+let fresh=null;const token=async force=>{if(!tk1)throw Object.assign(new Error,{code:'login'});if(force||Date.now()>tk1.e){fresh=fresh||post({grant_type:'refresh_token',refresh_token:tk1.r}).finally(()=>fresh=null);try{await fresh}catch(e){if(e.code==='login'){tk1=null;drop('tok');gate()}throw e}}return tk1.a};
+let calm429=0;const api=async(m,p,body,again)=>{if(Date.now()<calm429)throw Object.assign(new Error,{code:'troppe'});const r=await fetch('https://api.spotify.com/v1'+p,{method:m,headers:{Authorization:'Bearer '+await token(),...(body?{'Content-Type':'application/json'}:{})},body:body&&JSON.stringify(body)});
+ if(r.status===401&&!again){await token(true);return api(m,p,body,1)}
+ if(r.status===429){calm429=Date.now()+1000*(+r.headers.get('Retry-After')||5);throw Object.assign(new Error,{code:'troppe'})}
+ if(!r.ok){let j={};try{j=(await r.json()).error||{}}catch{}throw Object.assign(new Error(j.message||''),{code:r.status===404&&m!=='GET'?'device':r.status===403?(j.reason==='PREMIUM_REQUIRED'?'premium':'negato'):'errore'})}
+ if(m!=='GET'||r.status===204)return null;return r.json()};
+const SAY={troppe:'Troppe richieste, aspetta un attimo',device:'Nessun dispositivo: apri Spotify e riprova',premium:'Serve Spotify Premium',negato:'Spotify ha detto no: account non abilitato?',login:'Accedi di nuovo a Spotify',rete:'Rete assente',errore:'Spotify non risponde'};
+const fail=e=>{note=SAY[e?.code]||'Rete assente';render()};
+// brani
+const tidy=s=>s.replace(/\s*[-–(\[]\s*[^-–(\[]*\b(remaster(ed)?|mono|stereo|single version|album version)\b.*$/i,'')||s,BAD=/\b(live|karaoke|tribute|best of|greatest hits|anthology|collection|essential|en vivo|ao vivo|remix)\b/i;
+const decs={};let plc={};
+const loadDec=async()=>{const co=c().c,ge=g(),d=dec(y),key=co+'|'+ge,id=key+'|'+d;if(decs[id])return;const sk='d1:'+id;let v=null;try{v=JSON.parse(store(sk))}catch{}
+ if(!v){busy=true;render();const names=AR[co]?.[ge]||[],out=[];try{
+  const rs=await Promise.all(names.map(a=>api('GET','/search?'+new URLSearchParams({q:`artist:"${a}" year:${d}-${Math.min(NOW,d+9)}`,type:'track',limit:10})).then(r=>[a,r])));
+  for(const[a,r]of rs){let n=0;const seen=new Set;for(const t of r?.tracks?.items||[]){const yy=+String(t?.album?.release_date).slice(0,4),nm=tidy(t?.name||''),w=norm(a);if(!t||n>=4||dec(yy)!==d||t.album.album_type==='compilation'||BAD.test(t.name)||BAD.test(t.album.name)||seen.has(norm(nm)))continue;if(!t.artists.some(z=>norm(z.name).includes(w)||w.includes(norm(z.name))))continue;seen.add(norm(nm));n++;out.push({a:t.artists.map(z=>z.name).slice(0,2).join(', '),t:nm,y:yy,u:t.uri})}}
+  v=out;store(sk,JSON.stringify(v))}finally{busy=false}}
+ decs[id]=1;if(co===c().c&&ge===g()&&step===2){stz=merge(stz,v);pick()}render()};
+const uri=async s=>{if(s.u)return s.u;const sk='u:'+norm(s.a+s.t),h=store(sk);if(h)return s.u=h;const r=await api('GET','/search?'+new URLSearchParams({q:s.t+' '+s.a.split(' & ')[0],type:'track',limit:10})),w=norm(s.a.split(' & ')[0]),ti=norm(s.t).slice(0,8),l=(r?.tracks?.items||[]).filter(Boolean),t=l.find(t=>norm(t.name).startsWith(ti)&&t.artists.some(z=>norm(z.name).includes(w)||w.includes(norm(z.name)))&&!/karaoke|tribute/i.test(t.name));if(t){s.u=t.uri;store(sk,t.uri)}return s.u};
+// dispositivi: la pagina stessa ("Mappamondo") oppure un'altra app Spotify
+let dev=store('dev')||'',devs=[],own='',choosing=false,np={on:false},cmd=0,sdk=null,seq=0;
+let cur='';const target=async()=>{const id=await seek();cur=id===own?'Mappamondo':devs.find(d=>d.id===id)?.name||cur;return id};
+const seek=async()=>{if(dev==='own'&&own)return own;const r=await api('GET','/me/player/devices');devs=(r?.devices||[]).filter(d=>d.id&&!d.is_restricted);const f=n=>devs.find(d=>d.id===n);
+ return(dev&&dev!=='own'&&(f(dev)||devs.find(d=>d.name===store('devn'))))?.id||(devs.find(d=>d.is_active)||{}).id||own||devs[0]?.id||(()=>{throw Object.assign(new Error,{code:'device'})})()};
+const send=async body=>{cmd=Date.now();np.on=true;const id=await target();try{await api('PUT','/me/player/play?device_id='+encodeURIComponent(id),body)}catch(e){if(e.code!=='device')throw e;await new Promise(r=>setTimeout(r,900));await api('PUT','/me/player/play?device_id='+encodeURIComponent(await target()),body)}cmd=Date.now();awake()};
+const playAt=async()=>{const s=stz[k];if(!s)return;const me=++seq;note='';np={on:true};render();try{const u1=await uri(s);if(u1)await Promise.race([Promise.allSettled(stz.filter(z=>!z.u).slice(0,6).map(uri)),new Promise(r=>setTimeout(r,2500))]);if(me!==seq)return;
+  if(!u1){note='Non c’è su Spotify, passo al prossimo';stz.splice(k,1);k=stz.length?k%stz.length:-1;if(stz[k]){y=stz[k].y;render();return playAt()}np.on=false;return playList()}
+  const after=[...stz.slice(k+1),...stz.slice(0,k)].filter(z=>z.u&&z.u!==u1).map(z=>z.u).slice(0,40);await send({uris:[u1,...after]});render()}catch(e){if(me===seq){np.on=false;fail(e)}}};
+const playList=async()=>{const me=++seq,id=c().c+g()+dec(y);k=-1;touched=true;note='Cerco una playlist';render();try{let p=plc[id];if(!p){const r=await api('GET','/search?'+new URLSearchParams({q:`${g()} ${EN.of(c().c)} ${dec(y)}s`,type:'playlist',limit:10}));p=(r?.playlists?.items||[]).find(Boolean);if(p)plc[id]=p={uri:p.uri,name:p.name}}if(me!==seq)return;if(!p){note='Nessuna playlist trovata';return render()}await send({context_uri:p.uri});note='Playlist: '+p.name;render()}catch(e){if(me===seq){np.on=false;fail(e)}}};
+const stop=()=>{};const pause=async()=>{seq++;cmd=Date.now();np.on=false;render();try{await api('PUT','/me/player/pause')}catch(e){if(e.code!=='negato')fail(e)}};
+const resume=async()=>{if(k<0&&!np.uri)return playList();if(k>=0&&(!np.uri||np.uri!==stz[k].u))return playAt();np.on=true;render();try{await send()}catch(e){np.on=false;fail(e)}};
+const enter=async()=>{const me=++run,ready=ST[c().c+'|'+g()]||[];stz=ready.slice().sort((a,b)=>a.y-b.y);busy=false;note='';y=okY(ready[0]?.y??DS()[DS().length>>1]+5);k=-1;if(stz.length)pick();render();
+ try{await loadDec()}catch(e){if(me===run)fail(e)}if(me!==run||step!==2)return;if(stz[k]){y=stz[k].y;playAt()}else playList()};
+const land=async()=>{const me=++run;try{await loadDec()}catch(e){return fail(e)}if(me!==run||step!==2)return;pick();render();if(stz[k])playAt();else playList()};
+// segue quello che suona davvero, anche se cambi brano dal telefono
+const poll=async()=>{if(!tk1||document.hidden||Date.now()-cmd<3000)return;try{const r=await api('GET','/me/player');if(Date.now()-cmd<3000)return;const t=r?.item;np={on:!!r?.is_playing,uri:t?.uri};if(r?.device)cur=r.device.name;
+  if(t&&step===2&&!hold){const i=stz.findIndex(s=>s.u?s.u===t.uri||s.u===t.linked_from?.uri:norm(tidy(t.name||''))===norm(s.t)&&t.artists?.some(z=>norm(s.a).includes(norm(z.name))));if(i>=0&&i!==k){k=i;y=stz[i].y;stz[i].u=t.uri;note=''}}if(step===2&&!choosing)render()}catch{}};
+setInterval(poll,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){poll();awake()}});
+let lock=null;const awake=async()=>{try{if(!lock||lock.released)lock=await navigator.wakeLock?.request('screen')}catch{}};
+const unlock=()=>{try{sdk?.activateElement?.()}catch{}};
+const sdkUp=()=>{if(sdk||!tk1)return;self.onSpotifyWebPlaybackSDKReady=()=>{sdk=new Spotify.Player({name:'Mappamondo',getOAuthToken:f=>token().then(f).catch(()=>{}),volume:.8});sdk.addListener('ready',e=>{own=e.device_id;render()});sdk.addListener('not_ready',()=>{own='';render()});for(const n of['initialization_error','authentication_error','account_error'])sdk.addListener(n,()=>{own='';render()});sdk.addListener('autoplay_failed',()=>{note='Tocca Suona per far partire l’audio';np.on=false;render()});sdk.connect()};document.head.append(el('script',{src:'https://sdk.scdn.co/spotify-player.js'}))};
+const devName=()=>cur||store('devn')||'scegli';
+const pickDev=async()=>{unlock();choosing=!choosing;render();if(choosing)try{devs=((await api('GET','/me/player/devices'))?.devices||[]).filter(d=>d.id&&!d.is_restricted);render()}catch(e){choosing=false;fail(e)}};
+const devRows=()=>{const l=[];if(own)l.push([own,'Questa pagina','own']);for(const d of devs)if(d.id!==own)l.push([d.id,d.name,d.id]);const o=l.slice(0,3).map(([id,n,v])=>row(n,v===dev?'in uso':'Usa',async()=>{dev=v;store('dev',v);store('devn',n);cur=v==='own'?'Mappamondo':n;choosing=false;render();if(np.on)try{cmd=Date.now();await api('PUT','/me/player',{device_ids:[id],play:true})}catch(e){fail(e)}}));if(!o.length)o.push(row('Apri Spotify e riprova','',pickDev));return o};
+// primo avvio
+const gate=msg=>{const f=$('setup'),on=!tk1;f.hidden=!on;$('main').classList.toggle('gate',on);if(on){$('cidrow').hidden=!!CLIENT_ID;$('cid').value=cid();$('back').textContent=BACK;$('gm').textContent=msg||''}else sdkUp()};
+$('setup').onsubmit=e=>{e.preventDefault();const v=$('cid').value.trim();if(!CLIENT_ID){if(!/^[0-9a-f]{32}$/i.test(v)){$('gm').textContent='Il Client ID ha 32 caratteri';return}store('cid',v)}login().catch(()=>{$('gm').textContent='Serve una pagina https'})};
+$('copy').onclick=()=>navigator.clipboard.writeText(BACK).then(()=>{$('copy').textContent='Copiato'},()=>{});
+const ready=(async()=>{const s=new URLSearchParams(location.search);if(s.has('code')||s.has('error')){let pk=null;try{pk=JSON.parse(store('pk'))}catch{}history.replaceState(null,'',BACK);drop('pk');
+ if(s.get('code')&&pk&&pk.st===s.get('state'))try{await post({grant_type:'authorization_code',code:s.get('code'),redirect_uri:BACK,code_verifier:pk.v})}catch{return gate('Accesso non riuscito, riprova')}else return gate('Accesso annullato')}gate();poll()})();
+
+// ---- misure
+const size=()=>{const m=document.querySelector('main'),r=Math.min(3,devicePixelRatio||1);W=m.clientWidth;H=m.clientHeight;if(!W)return;const wide=W>=720&&W/H>1.05,p=$('panel').style;SH=wide?Math.max(140,Math.min(230,H*.251)):Math.max(128,Math.min(206,H*.175));const S=H-SH;VB=S;
+ if(wide){u=Math.min(1.35,S/614,(W*.42)/440);R=S*.651;const pw=Math.min(W*.44,440*u*1.12),left=Math.min(W*.375+R*.55,W-pw-40*u);CX=Math.min(left-50*u-R,S*.42);CY=S*.375;const l=Math.max(left,CX+R+50*u);p.left=l+'px';p.width=Math.min(W-l-40*u,560*u)+'px';p.top=32*u+'px';p.bottom=''}
+ else{u=Math.min(1.1,W/470,S/800);const w=Math.min(W-32,520*u);p.left=(W-w)/2+'px';p.width=w+'px';p.top='';p.bottom=SH+8+'px';VB=Math.max(90,S-600*u);R=Math.max(W*.56,VB*.5);CX=W/2;CY=VB*.5}
+ p.fontSize=16*u+'px';for(const v of['left','top','width','bottom','fontSize'])$('setup').style[v]=p[v];D.style.height=SH+'px';
+ for(const[e,t,h]of[[cv,x,H],[tk,tx,SH]]){e.width=W*r;e.height=h*r;t.setTransform(r,0,0,r,0,0)}
+ draw();dial()};
+
+let o;try{o=JSON.parse(store('pos'))}catch{}
+if(o&&M[o.c]&&C.some(p=>p.c===o.c)){ci=C.findIndex(p=>p.c===o.c);gi=Math.max(0,G().indexOf(o.g));if(o.step===2&&G().includes(o.g)){step=2;y=okY(+o.y||1976);touched=true}}
+lon=c().x;lat=c().y;z=[1,1.5,2.1][step];
+const ro=new ResizeObserver(size);ro.observe(document.querySelector('main'));
+if(step===2){stz=(ST[c().c+'|'+g()]||[]).slice();pick();render();ready.then(()=>{if(tk1)loadDec().catch(fail)})}else render();
+if(document.fonts)document.fonts.ready.then(()=>{size()});
+}</script></body></html>
